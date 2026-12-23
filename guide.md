@@ -179,6 +179,7 @@ The sessions that exist:
 | [a-broken-document](./sessions/a-broken-document.session) | The document-wide check of a broken document, the error of a reference to no token, and a token one context alone defines, in every mode |
 | [same-css-name](./sessions/same-css-name.session) | The document-wide check of two dimension tokens whose paths give one custom-property name |
 | [references-to-nothing](./sessions/references-to-nothing.session) | The document-wide check of references that do not resolve, a loop and one broken in one context only, and `css` for a path that names no token |
+| [copied-set](./sessions/copied-set.session) | The document-wide check of an overlay, whose set copied from another document holds a collision |
 | [strings](./sessions/strings.session) | Descriptions a transcript would misread if they were printed as they are, printed as JSON |
 | [overlay-and-map](./sessions/overlay-and-map.session) | The accent of a base, of an overlay in light and dark, and of the base read with a map; the map's hash and the read it changed |
 
@@ -228,6 +229,6 @@ collisions:
   legacy.old in set base: defects.resolver.json, defects.legacy.tokens.json
 ```
 
-Paths of files are printed relative to the folder of the document loaded, or of the first token file.
+Paths of files are printed relative to the folder of the document loaded, or of the first token file. A set copied from another document is named by its file too, as `defects.resolver.json#base`.
 
 `check` lists collisions and does not fail on them: a one-shot `check` exits 1 for `incomplete`, `holes`, `non-factorable`, `same-css-name` or `unresolvable` entries only (*Three ways in*).

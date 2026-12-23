@@ -100,7 +100,7 @@ Every answer ends with a line `— <export>`, the export the form called. A usag
 | `overridden`, one line per read | each entry of `load(…).reads` whose `overridden` is true: its `ref`, `holder` and `location` |
 | `same-css-name`, one line per name | each entry of `check().sameCssName`: its `name` and its `paths`, in document order |
 | `unresolvable`, one line per token and mode | each entry of `check().unresolvable`: its `path`, its `mode`, the `reference` that failed and the `reason`, in the core's order |
-| `collisions`, one line per collision | each entry of `load(…).collisions`: its `path`, its `set` or `modifier` and `context`, its `files`, and `redundant` |
+| `collisions`, one line per collision | each entry of `load(…).collisions`: its `path`, its `set` or `modifier` and `context`, its `files`, and `redundant`. The core names a set copied from another document `<file>#<name>`, and the file is written relative, as the `files` are |
 
 The four map lines are printed only when a map was given, which is when `load` returns `overrides`.
 
@@ -128,6 +128,7 @@ A session is the spec, and its answers are the golden files.
 - The `defects` session's fixture also has a token two sources of one set give a `$value`, so its `check` shows a collision.
 - The `same-css-name` session asks a synthetic document with two dimension tokens, `space.a.b` and `space.a-b`, whose paths give one custom-property name: its `check` lists the name and both paths.
 - The `references-to-nothing` session asks a synthetic document whose only faults are references that do not resolve: a colour, a shadow's colour, a loop of two tokens, and an accent broken in the dark context only. Its `check` lists each in every mode it fails in, and `css` refuses a path that names no token.
+- The `copied-set` session asks a synthetic overlay that copies the set of the `defects` fixture holding that collision: its `check` names the set by its file, relative to the overlay's folder.
 - The `strings` session asks a synthetic document whose descriptions hold a paragraph break, a line break, a first `#` or `>`, and nothing at all: each is printed as JSON, so the session still reads back.
 - The `overlay-and-map` session asks the running example three ways: the base, the overlay `ds.warm.resolver.json`, and the base read with `warm.overrides.json`. It is the one session that changes its source mid-way.
 
