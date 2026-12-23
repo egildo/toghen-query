@@ -2,10 +2,13 @@
  * The three ways in, and the two ways to load, run as a person runs them: the command, as a process.
  */
 
-import { describe, it } from 'node:test';
+import { describe, it, type TestContext } from 'node:test';
 import assert from 'node:assert/strict';
-import { spawnSync } from 'node:child_process';
-import { dirname } from 'node:path';
+import { spawn, spawnSync } from 'node:child_process';
+import { once } from 'node:events';
+import { mkdtempSync, rmSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 const MAIN = fileURLToPath(new URL('../src/main.ts', import.meta.url));
@@ -14,6 +17,14 @@ const SESSIONS = fileURLToPath(new URL('../sessions/', import.meta.url));
 
 const run = (args: string[], input?: string) =>
   spawnSync(process.execPath, ['--import', 'tsx/esm', MAIN, ...args], { encoding: 'utf8', input });
+
+/** A file for one test, in a folder of its own that goes when the test ends. */
+const fileFor = (t: TestContext, name: string, text: string): string => {
+  const folder = mkdtempSync(join(tmpdir(), 'toghen-query-'));
+  t.after(() => rmSync(folder, { recursive: true }));
+  writeFileSync(join(folder, name), text);
+  return join(folder, name);
+};
 
 describe('the ways in', () => {
   it('one-shot: a query on the command line', () => {
@@ -59,6 +70,22 @@ describe('the ways in', () => {
     );
     assert.equal(status, 0);
     assert.equal(stdout, 'color\n— resolveToken\ntypography\n— resolveToken\n');
+  });
+
+  it('the prompt: exit ends it while its input stays open', { timeout: 20_000 }, async (t) => {
+    const prompt = spawn(process.execPath, ['--import', 'tsx/esm', MAIN, '--doc', `${EXAMPLE}ds.resolver.json`]);
+    t.after(() => prompt.kill());
+    prompt.stdin.write('exit\n');
+    assert.deepEqual(await once(prompt, 'exit'), [0, null]);
+  });
+
+  it('an answer larger than a pipe holds arrives whole, and keeps its exit code', (t) => {
+    const broken = Array.from({ length: 1500 }, (_, i) => [`ink-${i}`, { $value: '{color.absent}' }]);
+    const tokens = JSON.stringify({ color: { $type: 'color', ...Object.fromEntries(broken) } });
+    const { stdout, status } = run(['--tokens', fileFor(t, 'big.tokens.json', tokens), '--json', 'check']);
+    assert.ok(stdout.length > 65_536, `${stdout.length} characters arrived`);
+    assert.equal(JSON.parse(stdout).answer.unresolvable.length, 1500);
+    assert.equal(status, 1);
   });
 
   it('a session: replayed, and exit code 0 when it is true', () => {

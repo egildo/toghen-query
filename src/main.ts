@@ -92,11 +92,14 @@ async function prompt(print: (line: string) => unknown): Promise<void> {
   rl.close();
 }
 
+// The code is set, not exited with: `process.exit` drops what a pipe has not taken yet, and a long answer arrives cut.
 main().then(
-  (code) => process.exit(code),
+  (code) => {
+    process.exitCode = code;
+  },
   // What reaches here is a load that threw, or no source given, never a usage error: the arguments were read, so no usage.
   (error) => {
     console.error(`error: ${error instanceof Error ? error.message : error}`);
-    process.exit(2);
+    process.exitCode = 2;
   },
 );
