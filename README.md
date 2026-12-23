@@ -15,8 +15,8 @@ The last line names the export that answered. Give a query on the command line, 
 
 ## Documentation
 
-- **[guide.md](https://codeberg.org/Toghen/query/src/branch/main/guide.md)**: the three ways in, the query line, the flags, the session format and every command
-- **[specs.md](https://codeberg.org/Toghen/query/src/branch/main/specs.md)**: the one rule, the exit codes, printing, and how sessions serve as the spec
+- **[guide.md](https://codeberg.org/Toghen/query/src/branch/main/guide.md)**: the three ways in, the exit codes, the query line, the flags, the session format and every command
+- **[specs.md](https://codeberg.org/Toghen/query/src/branch/main/specs.md)**: the one rule, loading, printing, and how sessions serve as the spec
 - **[sessions/](https://codeberg.org/Toghen/query/src/branch/main/sessions/)**: the transcripts, against the running example of the [model](https://codeberg.org/Toghen/lib/src/branch/main/model.md#the-running-example)
 
 ## License

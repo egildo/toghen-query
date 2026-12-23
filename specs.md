@@ -26,9 +26,18 @@ Three forms read more than one export. Each says so in its last line.
 
 ### Exit codes
 
-A one-shot query exits 0 for an answer and 1 for anything else: the core threw (`error:`), the line was a usage error, or its word is no command. A command line the flags cannot be read from, a flag it does not know or one without its value, is a usage error too, and exits 1 with the usage. So are a query given with `--session`, which a session would not ask, and `--doc` with `--tokens`, one of which would not be read. `help` is answered as a usage and exits 0, and a word after it is a usage error. A form may say that its answer is a failure, and two do. `check`: 1 when the collection's `check` lists any `incomplete`, `holes`, `nonFactorable`, `sameCssName` or `unresolvable` entry. `value … across`: 1 when the core threw for any mode, as a query the core threw for exits. Collisions print beside them and do not fail, because `load` reports them as advice, the last source still winning ([lib's reference](https://codeberg.org/Toghen/lib/src/branch/main/reference.md)). The prompt exits 0, whatever it answered. A session exits by whether its replay equals the file, and a load that throws exits 2, with the line that says why, the core's or, for the overrides map and the build, this package's, and no usage, since the arguments were read. A reader that closes early, as `head` does, changes none of this: what it did not take is dropped in silence, and a prompt ends.
+The [guide](./guide.md#exit-codes) lists the codes. These are the rules behind them.
 
-This computes no semantics. The code reads the kind of answer `ask` already sorts every answer into, and, for `check`, whether the lists the core calls "what is wrong with the collection's tokens" are empty. A session holds no exit code, so the codes are held by `test/ways-in.test.ts`, which runs the command as a process.
+- **0 and 1 say whether the question was answered.** 1 is for a query the core threw for, a usage error, and a word that is no command. `help` is answered as a usage and exits 0.
+- **An answer can be a failure.** A form says so, and two do. `check` fails when the collection's `check` lists any `incomplete`, `holes`, `nonFactorable`, `sameCssName` or `unresolvable` entry. `value … across` fails when the core threw for any mode, as a query the core threw for does. Collisions do not fail `check`, because `load` reports them as advice, the last source still winning ([lib's reference](https://codeberg.org/Toghen/lib/src/branch/main/reference.md#loadentry-options-promiseloadresult)).
+- **What would not be read is refused.** A session would not ask a query given with `--session`, and only one of `--doc` and `--tokens` is read. Both are usage errors, as a flag the command does not know is.
+- **2 says that nothing could be asked.** No document was given, or a load threw. The line that says why is the core's, or, for the overrides map and the build, this package's. No usage follows it, since the arguments were read.
+- **The prompt exits 0, whatever it answered.** A session exits by whether its replay equals the file.
+- **A reader that closes early, as `head` does, changes none of this.** What it did not take is dropped in silence, and a prompt ends. Any other failed write ends the command with exit 1.
+
+The command sets `process.exitCode` and never calls `process.exit`, which drops what a pipe has not taken yet: an answer over 64 KB would arrive cut on macOS.
+
+The exit codes compute no semantics. The code reads the kind of answer `ask` already sorts every answer into, and, for `check`, whether the lists the core calls "what is wrong with the collection's tokens" are empty, and, for `across`, whether the core threw for a row. A session holds no exit code, so the codes are held by `test/ways-in.test.ts`, which runs the command as a process.
 
 The query's words are those from the first word that is not a flag on, except the command's own flags, which may follow the query. So a custom property, which starts `--`, is a word of a `css` query. A `name=value` pair, in a query or in `--build`, splits at its first `=`, and the core is handed the rest as written. Splitting the command line is parsing, as splitting the query line is.
 
@@ -45,12 +54,12 @@ A path goes to the core as typed. The core's one-collection shorthand reads a pa
 ## Loading
 
 - `--doc <file>`: the core's `load`, with a reader that reads files. File references are followed as the core follows them. A file the reader cannot read fails with Node's reason, without the path Node appends to it: the core's message names the file already.
-- `--tokens <file> [--tokens <file> …]`: bare token files, the flag once for each file, made absolute and handed to the core's `load` as a list. A word after a file starts the query, because a file name and a command word cannot be told apart without guessing. The core wraps them in a one-set resolver document. The collection is named after the folder that holds the files, as the core decides.
+- `--tokens <file> [--tokens <file> …]`: bare token files, the flag once for each file, made absolute and handed to the core's `load` as a list. A word after a file starts the query, because a file name and a command word cannot be told apart without guessing. The core wraps them in a one-set resolver document. The core names the collection after the folder the files have in common.
 - `--overrides <file>`: a JSON file, parsed and handed to `load` as `options.overrides`. A file that cannot be read, is not JSON or does not hold an object is refused here, by its name, in the words the core uses for a document: the core never sees the file. The package does nothing to its keys or values. The core resolves a relative value against the document that holds the reference.
 - `--build sum`: `resolveContextsToDesignSystem`. The default.
 - `--build product`: `resolveAllToDesignSystem`.
 - `--build modifier=context,…`: `resolveToDesignSystem`, one combination as a one-mode system.
-- Any other build is refused before the document is read, in `--build` as in a session's `@build`. For a document without modifiers the core reads no input, so a misspelt `product` would answer as if it had been understood.
+- Any other build is refused before the document is read, in `--build` as in a session's `@build`. The core would take a misspelt `product` for the name of a modifier, so this package names the build, and the three forms it may have.
 
 The loaded document gives one collection. Its name is the first of `getCollectionNames`.
 
@@ -64,7 +73,7 @@ The table is in `src/commands.ts`, one entry for each command: the word, the que
 |---|---|---|
 | `system` | `system` | `name`, `getDeclaredVersion`, `getModifiers`, `getModes`, `getDefaultMode`, `getAllPaths`, `load` |
 | `paths` | `paths [group] [modifier=context …]` | `childrenOf` |
-| | `paths <group> <$attribute>` | `getGroupAttribute` |
+| | `paths <group> <$attribute> [modifier=context …]` | `getGroupAttribute` |
 | `value` | `value <path> [modifier=context …]` | `resolveValue` |
 | | `value <path> across` | `resolveValue`, for each mode of `getModes` |
 | | `value <path> how` | `contextsOf` |
@@ -73,9 +82,9 @@ The table is in `src/commands.ts`, one entry for each command: the word, the que
 | `refs` | `refs <path> [modifier=context …]` | `referencesOf` |
 | | `refs <path> depends` | `dependsOn` |
 | `parts` | `parts <path> [modifier=context …]` | `partsOf` |
-| | `parts <group> vocabulary` | `vocabularyAt` |
-| | `parts <group> axes` | `axesOf` |
-| | `parts <group> group` | `partAt` |
+| | `parts <group> vocabulary [modifier=context …]` | `vocabularyAt` |
+| | `parts <group> axes [modifier=context …]` | `axesOf` |
+| | `parts <group> group [modifier=context …]` | `partAt` |
 | `applies` | `applies <component> [axis=value …]` | `applies` |
 | `check` | `check` | `check`, `load` |
 | `css` | `css <path>` | `cssPropertyNameOf` |
@@ -85,11 +94,13 @@ A word after the path that no form has is a usage error, which prints the comman
 
 ## Printing
 
-A command's printer turns what the core returned into lines of text. It decides nothing. A value is one line of JSON when it is short, and indented lines when it is not. A string is printed as it is, unless a session would misread it: when it is blank, holds a line break, or starts with `#` or `>`, it is printed as JSON, on one line. A list is one item a line, or `(none)`. An error prints its message as the core gave it, after `error: `. The order is the order the core gives, so an answer is the same every time. No printer emits a blank line, because a session reads a blank line as the gap between two answers.
+A command's printer turns what the core returned into lines of text. It decides nothing. A value is one line of JSON when it is short, and indented lines when it is not. A string is printed as it is, unless a session would misread it: when it is blank, holds a line break, or starts with `#` or `>`, it is printed as JSON, on one line. A list is one item a line, or `(none)`. An error prints its message as the core gave it, on one line, after `error: `. The order is the order the core gives, so an answer is the same every time. No printer emits a blank line, because a session reads a blank line as the gap between two answers.
 
 Every answer ends with a line `— <export>`, the export the form called. A usage error has no such line, because no export gave it.
 
-### Where each new line of `system` and `check` comes from
+### Where the lines of `system` and `check` come from
+
+The table leaves out two kinds of line: in `system`, the answer of one plain getter, and in `check`, the list of the collection's `check` that has the line's name.
 
 | Line | Core answer |
 |---|---|
@@ -100,9 +111,9 @@ Every answer ends with a line `— <export>`, the export the form called. A usag
 | `overridden`, one line per read | each entry of `load(…).reads` whose `overridden` is true: its `ref`, `holder` and `location` |
 | `same-css-name`, one line per name | each entry of `check().sameCssName`: its `name` and its `paths`, in document order |
 | `unresolvable`, one line per token and mode | each entry of `check().unresolvable`: its `path`, its `mode`, the `reference` that failed and the `reason`, in the core's order |
-| `collisions`, one line per collision | each entry of `load(…).collisions`: its `path`, its `set` or `modifier` and `context`, its `files`, and `redundant`. The core names a set copied from another document `<file>#<name>`, and the file is written relative, as the `files` are |
+| `collisions`, one line per collision | each entry of `load(…).collisions`: its `path`, its `set` or `modifier` and `context`, its `files`, and `redundant`. The core names a set copied from another document `<file>#<name>`, and the file is written relative, as the `files` are. A set of the document's own is written as it is named |
 
-The four map lines are printed only when a map was given, which is when `load` returns `overrides`.
+The lines about the map are printed only when one was given, which is when `load` returns `overrides`.
 
 ## The session format
 
@@ -122,8 +133,8 @@ A session is the spec, and its answers are the golden files.
 
 - It is a transcript, so a reader sees a question and the core's answer together. The [guide](./guide.md) quotes real sessions, and a change in the core shows in a session before it shows in a doc.
 - `test/sessions.test.ts` replays every file under `sessions/` against the running example, or the documents its source lines name, and compares exactly. `UPDATE_SESSIONS=1` rewrites the answers in place, as the core's example test does with `UPDATE_EXAMPLE=1`.
-- The `applies` session holds the token that applies under a selection, as the core rules it. It held `missing: question 36` until the core answered, and the diff that changed it is the proof.
-- The `defects` session asks the three behaviours the review called defects. It held the core's wrong answers until the fixes; the diff is the proof of each fix. The synthetic document it asks is in `sessions/fixtures/`.
+- The `applies` session holds the token that applies under a selection, as the core rules it.
+- The `defects` session asks the three behaviours the core review called defects, and holds the answers the core gives since the fixes. The synthetic document it asks is in `sessions/fixtures/`.
 - The `a-broken-document` session asks a synthetic document with a reference to no token, a composite overridden in part and a token one context alone defines: the document-wide check, which lists the dangling reference in each mode, the error of that reference, and the token one context defines, across every mode, with the core's error on the rows it throws for.
 - The `defects` session's fixture also has a token two sources of one set give a `$value`, so its `check` shows a collision.
 - The `same-css-name` session asks a synthetic document with two dimension tokens, `space.a.b` and `space.a-b`, whose paths give one custom-property name: its `check` lists the name and both paths.

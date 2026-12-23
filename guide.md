@@ -37,9 +37,7 @@ toghen-query --doc node_modules/@toghen/lib/example/ds.resolver.json value butto
 
 The flags may stand before or after the query. From the query's first word on, a word starting `--` is the query's unless it is one of the flags below, so `toghen-query --doc ds.resolver.json css --surface-raised theme` asks for a link's custom property. After `--`, every word is the query's.
 
-It exits 0 for an answer and 1 for anything else: the core's `error:`, a usage error, a flag it does not know, one without its value, or `--doc` with `--tokens` (with the usage, on stderr), a word no command has, an `across` with a row the core threw for, and a `check` whose collection check lists anything, so `toghen-query --doc ds.resolver.json check` can stop a CI step on its own. `help` exits 0. Collisions do not fail `check`: `load` reports them as advice, the last source still winning. A step that should stop on them too reads the output for a `collisions:` line with entries beneath it. `--json` exits as the plain text does.
-
-**A prompt.** Give no query. The prompt is `query>`. It reads one query a line. Type `help` for the commands, and `exit` or press Ctrl-D to leave.
+**A prompt.** Give no query. The prompt is `query>`. It reads one query a line, and skips a blank line and a line starting `#`. Type `help` for the commands. Type `exit` or `quit`, or press Ctrl-D, to leave.
 
 ```sh
 toghen-query --doc node_modules/@toghen/lib/example/ds.resolver.json
@@ -60,7 +58,21 @@ Input that is piped in works the same way, without the prompt text.
 toghen-query --session sessions/parts.session
 ```
 
-It prints the transcript again with the answers the core gives now. The exit code is 0 when that equals the file, and 1 when it does not.
+It prints the transcript again with the answers the core gives now, always as plain text.
+
+### Exit codes
+
+| Code | When |
+|---|---|
+| 0 | An answer, or `help`. A prompt, whatever it answered. A session whose replay equals its file. |
+| 1 | The core's `error:`. A usage error. A word no command has. An `across` with a row the core threw for. A `check` that lists anything but collisions. A session whose replay differs from its file. |
+| 2 | Nothing could be asked: no document was given, a file could not be read, or the document, the overrides map or the build was refused. |
+
+So `toghen-query --doc ds.resolver.json check` can stop a CI step on its own. Collisions do not fail `check`: `load` reports them as advice, the last source still winning. A step that should stop on them too reads the output for a `collisions:` line with entries beneath it. `--json` exits as the plain text does.
+
+A flag the command does not know, a flag without its value, `--doc` with `--tokens`, and a query with `--session` are usage errors. They print an `error:` line and the usage on stderr. Code 2 prints an `error:` line alone, on stderr too.
+
+A reader that closes early, as in `toghen-query … | head`, changes no code. What it did not take is dropped.
 
 ## The query line
 
@@ -74,9 +86,10 @@ value button.hover.backgroundColor how theme=dark density=compact
 
 - The **question word** picks the command. There are nine, one for each of the core's questions. `help` lists every form.
 - The **path** goes to the core as typed. A reference path, the form written inside braces in a token file, is enough: the document has one collection, and the core puts its name in front. A lookup path, with the collection, works for `value`, `type` and `refs` only, not for their `how` and `depends` forms: the other forms read the collection's name as the path's first group and find nothing there, so an answer of `(none)` may mean the path was written with its collection. `css <path>` takes either: the core puts the collection in front of a path without it, and refuses a path that names no token.
-- A **form word** after the path picks another way to ask: `across`, `how`, `depends`, `vocabulary`, `axes`, `group`, an attribute name starting `$`.
-- A **`modifier=context` pair** names a context. It splits at its first `=`: all that follows is the context's name, which the core checks. Where a form takes a mode, the pairs together name it: `theme=dark density=compact`. With `value … how`, they are the input of the late-bound value. With `applies`, an `axis=value` pair is the selection. A form that reads no pair, `system`, `across`, `depends`, `check` or `css`, refuses one as a usage error.
-- A word the form would not use is a usage error too: a second word after the path, as in `value button.backgroundColor across foo`, or any word after `system`, `check` or `help`.
+- A **form word** after the path picks another way to ask: `across`, `how`, `depends`, `vocabulary`, `axes`, `group`, an attribute name starting `$`, and for `css` a modifier's name.
+- A **`modifier=context` pair** names a context. It splits at its first `=`: all that follows is the context's name, which the core checks. Where a form takes a mode, the pairs together name it: `theme=dark density=compact`. With `value … how`, they are the input of the late-bound value. With `applies`, an `axis=value` pair is the selection. A form that reads no pair, `system`, `across`, `depends`, `check` or `css`, refuses one as a usage error. When a modifier or an axis is given twice, the last one counts.
+- A **word the form would not use** is a usage error too: a second word after the path, as in `value button.backgroundColor across foo`, or any word after `system`, `check` or `help`.
+- Words are split at spaces, and quotes do not join them. So a path or a context whose name holds a space cannot be asked for in a query.
 
 ## What an answer looks like
 
@@ -94,7 +107,7 @@ usage: value <path> [modifier=context …]   a word no form has: the command's f
 
 A string is printed as it is, unless it would break a transcript: a string that is blank, holds a line break, or starts with `#` or `>` is printed as JSON, quoted, on one line (`"First paragraph.\n\nSecond paragraph."`).
 
-`--json` prints one line of JSON for each answer instead: `{"questions":[12,13],"export":"resolveToken","answer":"color"}`, or `{"questions":[8,11,…],"export":"resolveValue","error":"…"}`.
+`--json` prints one line of JSON for each answer instead: `{"questions":[12,13],"export":"resolveToken","answer":"color"}`, or `{"questions":[8,11,…],"export":"resolveValue","error":"…"}`. A usage error is `{"usage":"…"}`, and a word no command has is `{"unknown":"…"}`.
 
 The core answers every command. A question it cannot answer gets no command here until it can: the gap is filled in the core, and the package then asks.
 
@@ -103,11 +116,11 @@ The core answers every command. A question it cannot answer gets no command here
 | Flag | What it does |
 |---|---|
 | `--doc <file>` | Loads a resolver document with the core's `load`, following every file it names. |
-| `--tokens <file>` | Loads bare token files instead: given with `--doc`, it is a usage error. Repeat the flag for more files. The core's `load` wraps them in a one-set resolver document, in the order given. The collection is named after the folder that holds the files. |
-| `--overrides <file>` | Reads an overrides map, a JSON object, and hands it to the core's `load` as it is. A key is a `$ref` as written in a document; its value is the file to read instead. The core resolves a relative value against the document that holds the reference, not against the folder you run the command in. See [Theme a system with a map](https://codeberg.org/Toghen/lib/src/branch/main/guide.md#theme-a-system-with-a-map). |
-| `--build <how>` | `sum` (the default): the defaults and each context alone. `product`: every combination. `modifier=context,…`: one combination, as a one-mode system. Anything else is refused, exit 2. |
+| `--tokens <file>` | Loads bare token files instead of a document. Repeat the flag for more files. The core's `load` wraps them in a one-set resolver document, in the order given. The collection is named after the folder the files have in common. |
+| `--overrides <file>` | Reads an overrides map, a JSON object, and hands it to the core's `load` as it is. A file that cannot be read, is not JSON or is not an object is refused by its name. A key is a `$ref` as written in a document; its value is the file to read instead. The core resolves a relative value against the document that holds the reference, not against the folder you run the command in. See [Theme a system with a map](https://codeberg.org/Toghen/lib/src/branch/main/guide.md#theme-a-system-with-a-map). |
+| `--build <how>` | `sum` (the default): the defaults and each context alone. `product`: every combination. `modifier=context,…`: one combination, as a one-mode system. Anything else is refused. |
 | `--json` | One line of JSON for each answer. |
-| `--session <file>` | Replays a session file. A query given with it is a usage error. |
+| `--session <file>` | Replays a session file. |
 | `--help` | Prints the usage. |
 
 ## A session file
@@ -122,7 +135,7 @@ A session is a transcript. It is how the package is specified and how it is test
   - `@tokens <path> …`: bare token files instead. Several on one line, or on several lines, are loaded in that order.
   - `@overrides <path>`: an overrides map, as `--overrides` reads it.
   - `@build <how>`: the build, as `--build` takes it.
-- Source lines stand together, in a run, at the top of the session or between blocks. A run loads again, for the queries beneath it. With no source line before the first query, a session asks the running example.
+- Source lines stand together, in a run, at the top of the session or between blocks. A run loads again, for the queries beneath it. With no source line before the first query, a session asks the document the command line gave with `--session`, or else the running example.
 - A run that names a document or token files starts again: the document, the token files and the map before it are dropped, and only what the run says is loaded. To keep a map, write `@overrides` again in the run. The build is kept unless the run says another.
 - A run of `@overrides` or `@build` alone changes that one thing, and keeps the document.
 - A blank line separates blocks. A comment or a run of source lines followed by a blank line stands alone.
@@ -175,7 +188,7 @@ The sessions that exist:
 | [across-contexts](./sessions/across-contexts.session) | One token in every mode, a combination the sum did not build, and the late-bound answer |
 | [parts](./sessions/parts.session) | What lies under the button, the vocabulary of a group, a path's parts and twins, the button's axes, a group that is a part, and the error for two values of one axis |
 | [applies](./sessions/applies.session) | Which token applies under a selection, and with none |
-| [defects](./sessions/defects.session) | Three behaviours the review called defects, with the answers the core gives since they were fixed, and a collision in the check |
+| [defects](./sessions/defects.session) | Three behaviours the core review called defects, with the answers the core gives since they were fixed, and a collision in the check |
 | [a-broken-document](./sessions/a-broken-document.session) | The document-wide check of a broken document, the error of a reference to no token, and a token one context alone defines, in every mode |
 | [same-css-name](./sessions/same-css-name.session) | The document-wide check of two dimension tokens whose paths give one custom-property name |
 | [references-to-nothing](./sessions/references-to-nothing.session) | The document-wide check of references that do not resolve, a loop and one broken in one context only, and `css` for a path that names no token |
@@ -190,8 +203,8 @@ The sessions that exist:
 | Command | Asks | Core export |
 |---|---|---|
 | `system` | The modifiers, their contexts and defaults, their declared order and the order they win in, the modes built, the default mode; with a map, its hash, its unused keys and the reads it changed | the document's plain getters, side by side, and `load` |
-| `paths [group]` | What lies under a group, each marked token or group | `childrenOf` |
-| `paths <group> $attribute` | What a group declares | `getGroupAttribute` |
+| `paths [group] [pairs]` | What lies under a group, each marked token or group | `childrenOf` |
+| `paths <group> $attribute [pairs]` | What a group declares | `getGroupAttribute` |
 | `value <path> [pairs]` | The value, or a member's | `resolveValue` |
 | `value <path> across` | One row per mode, with the core's error on a row it throws for | `resolveValue`, for each mode of `getModes` |
 | `value <path> how` | The chain: what each context says, and which definition applies | `contextsOf` |
@@ -199,10 +212,10 @@ The sessions that exist:
 | `type <path> [pairs]` | Its type | `resolveToken` |
 | `refs <path> [pairs]` | What it refers to, member by member | `referencesOf` |
 | `refs <path> depends` | Which modifiers it depends on, directly and through references | `dependsOn` |
-| `parts <path>` | The parts it passes through, its twins, its rest and its component | `partsOf` |
-| `parts <group> vocabulary` | The vocabulary in force | `vocabularyAt` |
-| `parts <group> axes` | The axes and values below it, in precedence order | `axesOf` |
-| `parts <group> group` | The part the group is | `partAt` |
+| `parts <path> [pairs]` | The parts it passes through, its twins, its rest and its component | `partsOf` |
+| `parts <group> vocabulary [pairs]` | The vocabulary in force | `vocabularyAt` |
+| `parts <group> axes [pairs]` | The axes and values below it, in precedence order | `axesOf` |
+| `parts <group> group [pairs]` | The part the group is | `partAt` |
 | `applies <component> [axis=value …]` | Which token supplies each key under a selection | `applies` |
 | `check` | Holes, non-factorable tokens, tokens incomplete in some mode, tokens whose paths give one custom-property name, tokens whose references do not resolve in some mode, and the collisions `load` found | `check`, and `load` |
 | `css <path>` | A token's custom property | `cssPropertyNameOf` |
@@ -229,6 +242,6 @@ collisions:
   legacy.old in set base: defects.resolver.json, defects.legacy.tokens.json
 ```
 
-Paths of files are printed relative to the folder of the document loaded, or of the first token file. A set copied from another document is named by its file too, as `defects.resolver.json#base`.
+Paths of files are printed relative to the folder of the document loaded, or of the first token file. A set copied from another document is named by its file too, as `defects.resolver.json#base`. `--json` keeps the absolute paths `load` returned.
 
-`check` lists collisions and does not fail on them: a one-shot `check` exits 1 for `incomplete`, `holes`, `non-factorable`, `same-css-name` or `unresolvable` entries only (*Three ways in*).
+A one-shot `check` exits 1 for `incomplete`, `holes`, `non-factorable`, `same-css-name` or `unresolvable` entries, and not for collisions ([Exit codes](#exit-codes)).
