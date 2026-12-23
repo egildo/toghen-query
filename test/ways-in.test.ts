@@ -310,6 +310,22 @@ describe('the exit code of a one-shot query', () => {
     assert.doesNotMatch(stderr, /usage:/);
   });
 
+  it('2 for token files that share no folder but the root, saying what the command can do about it', (t) => {
+    const session = fileFor(t, 'apart.session', '@tokens /one/a.tokens.json /two/b.tokens.json\n\n> system\n');
+    for (const args of [
+      ['--tokens', '/one/a.tokens.json', '--tokens', '/two/b.tokens.json', 'system'],
+      ['--session', session],
+    ]) {
+      const { stdout, stderr, status } = run(args);
+      assert.equal(stdout, '');
+      assert.equal(
+        stderr,
+        'error: the token files "/one/a.tokens.json", "/two/b.tokens.json" share no folder to take a name from; put them under one folder, or name them in a resolver document.\n',
+      );
+      assert.equal(status, 2);
+    }
+  });
+
   it('2 for an overrides map that is missing, is not JSON or is not an object, named in the words the core uses for a document', (t) => {
     const missing = `${SESSIONS}fixtures/missing.overrides.json`;
     const refused = (map: string) => {

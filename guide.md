@@ -116,7 +116,7 @@ The core answers every command. A question it cannot answer gets no command here
 | Flag | What it does |
 |---|---|
 | `--doc <file>` | Loads a resolver document with the core's `load`, following every file it names. |
-| `--tokens <file>` | Loads bare token files instead of a document. Repeat the flag for more files. The core's `load` wraps them in a one-set resolver document, in the order given. The collection is named after the folder the files have in common. |
+| `--tokens <file>` | Loads bare token files instead of a document. Repeat the flag for more files. The core's `load` wraps them in a one-set resolver document, in the order given. The collection is named after the folder the files have in common. Files that share no folder but the root are refused: put them under one folder, or name them in a resolver document. |
 | `--overrides <file>` | Reads an overrides map, a JSON object, and hands it to the core's `load` as it is. A file that cannot be read, is not JSON or is not an object is refused by its name. A key is a `$ref` as written in a document; its value is the file to read instead. The core resolves a relative value against the document that holds the reference, not against the folder you run the command in. See [Theme a system with a map](https://codeberg.org/Toghen/lib/src/branch/main/guide.md#theme-a-system-with-a-map). |
 | `--build <how>` | `sum` (the default): the defaults and each context alone. `product`: every combination. `modifier=context,…`: one combination, as a one-mode system. Anything else is refused. |
 | `--json` | One line of JSON for each answer. |

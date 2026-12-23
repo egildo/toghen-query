@@ -58,7 +58,11 @@ export async function loadSource({ doc, tokens, build = 'sum', overrides }: Sour
   if (build !== 'sum' && build !== 'product' && !build.split(',').every((pair) => /^[^=]+=/.test(pair)))
     throw new Error(`The build (--build, or @build in a session) is sum, product or modifier=context,…, not "${build}".`);
   const map = overrides === undefined ? undefined : await readMap(resolve(overrides));
-  const result = await load(entry, { read, overrides: map });
+  const result = await load(entry, { read, overrides: map }).catch((error: Error) => {
+    // This advice is for the core's caller. The command has no name to give, so it says what its user can do.
+    error.message = error.message.replace(/give options\.name\.$/, 'put them under one folder, or name them in a resolver document.');
+    throw error;
+  });
 
   const resolver = new Resolver(result.document);
   const system =
