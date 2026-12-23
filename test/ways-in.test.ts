@@ -258,6 +258,8 @@ describe('the exit code of a one-shot query', () => {
       ['css --surface-raised theme foo', 'css <path>'],
       ['system foo', 'system'],
       ['check foo', 'check'],
+      ['help foo', 'help'],
+      ['help theme=dark', 'help'],
     ]) {
       const { stdout, status } = run([...doc, ...query.split(' ')]);
       assert.ok(stdout.startsWith(`usage: ${usage}\n`), `${query}: ${stdout}`);

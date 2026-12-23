@@ -76,7 +76,7 @@ value button.hover.backgroundColor how theme=dark density=compact
 - The **path** goes to the core as typed. A reference path, the form written inside braces in a token file, is enough: the document has one collection, and the core puts its name in front. A lookup path, with the collection, works for `value`, `type` and `refs` only, not for their `how` and `depends` forms: the other forms read the collection's name as the path's first group and find nothing there, so an answer of `(none)` may mean the path was written with its collection. `css <path>` takes either: the core puts the collection in front of a path without it, and refuses a path that names no token.
 - A **form word** after the path picks another way to ask: `across`, `how`, `depends`, `vocabulary`, `axes`, `group`, an attribute name starting `$`.
 - A **`modifier=context` pair** names a context. It splits at its first `=`: all that follows is the context's name, which the core checks. Where a form takes a mode, the pairs together name it: `theme=dark density=compact`. With `value … how`, they are the input of the late-bound value. With `applies`, an `axis=value` pair is the selection. A form that reads no pair, `system`, `across`, `depends`, `check` or `css`, refuses one as a usage error.
-- A word the form would not use is a usage error too: a second word after the path, as in `value button.backgroundColor across foo`, or any word after `system` or `check`.
+- A word the form would not use is a usage error too: a second word after the path, as in `value button.backgroundColor across foo`, or any word after `system`, `check` or `help`.
 
 ## What an answer looks like
 
