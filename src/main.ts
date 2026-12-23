@@ -82,16 +82,27 @@ async function main(): Promise<number> {
 
 async function prompt(print: (line: string) => unknown): Promise<void> {
   const rl = createInterface({ input: process.stdin, output: process.stdout });
+  // It closes at the end of its input, before a last line without a newline is answered. A closed one cannot prompt.
+  let open = true;
+  rl.once('close', () => {
+    open = false;
+  });
+  process.stdout.once('error', () => rl.close());
   rl.setPrompt(process.stdin.isTTY ? 'query> ' : '');
   rl.prompt();
   for await (const line of rl) {
     const query = line.trim();
     if (query === 'exit' || query === 'quit') break;
     if (query && !query.startsWith('#')) print(query);
-    rl.prompt();
+    if (open) rl.prompt();
   }
   rl.close();
 }
+
+// A reader that closes early (`… | head`) has all it wants: the rest is dropped, and the exit code stays the answer's.
+process.stdout.on('error', (error: NodeJS.ErrnoException) => {
+  if (error.code !== 'EPIPE') throw error;
+});
 
 // The code is set, not exited with: `process.exit` drops what a pipe has not taken yet, and a long answer arrives cut.
 main().then(

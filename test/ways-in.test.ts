@@ -79,6 +79,30 @@ describe('the ways in', () => {
     assert.deepEqual(await once(prompt, 'exit'), [0, null]);
   });
 
+  it('the prompt: a last line without a newline is answered, and ends it as any other', () => {
+    const { stdout, stderr, status } = run(['--doc', `${EXAMPLE}ds.resolver.json`], 'type button.backgroundColor');
+    assert.equal(stdout, 'color\n— resolveToken\n');
+    assert.equal(stderr, '');
+    assert.equal(status, 0);
+  });
+
+  it('a reader that closes early ends it in silence, with the exit code it would have had', { timeout: 60_000 }, async (t) => {
+    const untrue = fileFor(t, 'untrue.session', '> type button.backgroundColor\nnot this\n');
+    for (const [args, code] of [
+      [['--session', `${SESSIONS}parts.session`], 0],
+      [['--session', untrue], 1],
+      [['--doc', `${EXAMPLE}ds.resolver.json`], 0],
+    ] as [string[], number][]) {
+      const child = spawn(process.execPath, ['--import', 'tsx/esm', MAIN, ...args]);
+      t.after(() => child.kill());
+      child.stdout.destroy();
+      let trace = '';
+      child.stderr.on('data', (chunk) => (trace += chunk));
+      child.stdin.write('help\n');
+      assert.deepEqual([...(await once(child, 'close')), trace], [code, null, ''], args.join(' '));
+    }
+  });
+
   it('an answer larger than a pipe holds arrives whole, and keeps its exit code', (t) => {
     const broken = Array.from({ length: 1500 }, (_, i) => [`ink-${i}`, { $value: '{color.absent}' }]);
     const tokens = JSON.stringify({ color: { $type: 'color', ...Object.fromEntries(broken) } });
