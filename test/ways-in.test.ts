@@ -234,6 +234,23 @@ describe('the exit code of a one-shot query', () => {
     assert.doesNotMatch(stderr, /usage:/);
   });
 
+  it('2 for an overrides map that is missing, is not JSON or is not an object, named in the words the core uses for a document', (t) => {
+    const missing = `${SESSIONS}fixtures/missing.overrides.json`;
+    const refused = (map: string) => {
+      const { stdout, stderr, status } = run([...doc, '--overrides', map, 'system']);
+      assert.equal(stdout, '');
+      assert.equal(status, 2);
+      return stderr;
+    };
+    assert.equal(refused(missing), `error: the overrides map "${missing}" could not be read. ENOENT: no such file or directory\n`);
+    const words = fileFor(t, 'words.overrides.json', 'roles.tokens.json');
+    assert.ok(refused(words).startsWith(`error: the overrides map "${words}" is not JSON. `));
+    for (const text of ['null', '["roles.tokens.json"]', '"roles.tokens.json"', '3']) {
+      const map = fileFor(t, 'map.overrides.json', text);
+      assert.equal(refused(map), `error: the overrides map "${map}" is not an object.\n`);
+    }
+  });
+
   it('0 for the prompt, whatever it answered', () => {
     const { stdout, status } = run([...fixture('broken.resolver.json')], 'check\nvalue card.border\nfrobnicate\n');
     assert.match(stdout, /error: Unresolvable reference/);

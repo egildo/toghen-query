@@ -29,17 +29,33 @@ export interface Loaded {
   folder: string;
 }
 
-/** A file's text. Node's reason ends with the path (`…, open '<path>'`), which the core's message names already. */
+/** A file's text. Node's reason ends with the path (`…, open '<path>'`), which the core's message, and `readMap`'s, name already. */
 const read = (location: string) =>
   readFile(location, 'utf8').catch((error: Error) => {
     const reason = error.message.replace(/, open '.*'$/s, '');
     throw reason === error.message ? error : new Error(reason);
   });
 
+/** The overrides map. The core never sees its file, so what is wrong with the file is said here, in the core's words. */
+async function readMap(file: string): Promise<Record<string, string>> {
+  const what = `the overrides map "${file}"`;
+  const text = await read(file).catch((error: Error) => {
+    throw new Error(`${what} could not be read. ${error.message}`);
+  });
+  let map: unknown;
+  try {
+    map = JSON.parse(text);
+  } catch (error) {
+    throw new Error(`${what} is not JSON. ${(error as Error).message}`);
+  }
+  if (map === null || typeof map !== 'object' || Array.isArray(map)) throw new Error(`${what} is not an object.`);
+  return map as Record<string, string>;
+}
+
 export async function loadSource({ doc, tokens, build = 'sum', overrides }: Source): Promise<Loaded> {
   const entry = doc ? resolve(doc) : tokens?.length ? tokens.map((file) => resolve(file)) : undefined;
   if (!entry) throw new Error('Give a resolver document with --doc, or token files with --tokens.');
-  const map = overrides === undefined ? undefined : JSON.parse(await read(resolve(overrides)));
+  const map = overrides === undefined ? undefined : await readMap(resolve(overrides));
   const result = await load(entry, { read, overrides: map });
 
   const resolver = new Resolver(result.document);
