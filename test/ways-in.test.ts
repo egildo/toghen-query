@@ -152,6 +152,17 @@ describe('the ways in', () => {
     assert.equal(stdout, '{"colorSpace":"srgb","components":[0.902,0.4,0.102],"hex":"#e6661a"}\n— resolveValue\n');
   });
 
+  it("check: a set of the document's own that starts with a slash keeps its name, and one copied is named by its file", (t) => {
+    const ink = (red: number) => ({ ink: { $type: 'color', $value: { colorSpace: 'srgb', components: [red, 0, 0] } } });
+    const own = { version: '2025-11-01', name: 'own', sets: { '/brand': { sources: [ink(0), ink(1)] } } };
+    const file = fileFor(t, 'own.resolver.json', JSON.stringify({ ...own, resolutionOrder: [{ $ref: '#/sets/~1brand' }] }));
+    assert.match(run(['--doc', file, 'check']).stdout, /^ {2}ink in set \/brand: own\.resolver\.json, own\.resolver\.json$/m);
+    const overlay = join(dirname(file), 'overlay.resolver.json');
+    const order = [{ $ref: 'own.resolver.json#/sets/~1brand' }];
+    writeFileSync(overlay, JSON.stringify({ version: '2025-11-01', name: 'overlay', resolutionOrder: order }));
+    assert.match(run(['--doc', overlay, 'check']).stdout, /^ {2}ink in set own\.resolver\.json#\/brand: /m);
+  });
+
   it('no document: says what to give, exit code 2', () => {
     const { stderr, status } = run(['type', 'button.color']);
     assert.equal(status, 2);

@@ -320,10 +320,11 @@ export const commands: Command[] = [
           `unresolvable: ${unresolvable.length ? '' : '(none)'}`.trimEnd(),
           ...unresolvable.map((u: any) => `  ${u.path} in ${u.mode}: ${u.reference} (${u.reason})`),
           `collisions: ${collisions.length ? '' : '(none)'}`.trimEnd(),
-          // A set copied from another document is named `<file>#<name>`, by the file's absolute path.
+          // A set copied from another document is named `<file>#<name>`, by the file's absolute path. One of the document's
+          // own is named as written, which may start with a slash too.
           ...collisions.map(
             (c: any) =>
-              `  ${c.path} in ${c.set === undefined ? `${c.modifier}=${c.context}` : `set ${isAbsolute(c.set) ? relative(folder, c.set) : c.set}`}: ` +
+              `  ${c.path} in ${c.set === undefined ? `${c.modifier}=${c.context}` : `set ${isAbsolute(c.set) && c.set.includes('#') ? relative(folder, c.set) : c.set}`}: ` +
               `${c.files.map((f: string) => relative(folder, f)).join(', ')}${c.redundant ? ' (redundant)' : ''}`,
           ),
         ],
