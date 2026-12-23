@@ -37,7 +37,7 @@ toghen-query --doc node_modules/@toghen/lib/example/ds.resolver.json value butto
 
 The flags may stand before or after the query. From the query's first word on, a word starting `--` is the query's unless it is one of the flags below, so `toghen-query --doc ds.resolver.json css --surface-raised theme` asks for a link's custom property. After `--`, every word is the query's.
 
-It exits 0 for an answer and 1 for anything else: the core's `error:`, a usage error, a flag it does not know or one without its value (with the usage, on stderr), a word no command has, an `across` with a row the core threw for, and a `check` whose collection check lists anything, so `toghen-query --doc ds.resolver.json check` can stop a CI step on its own. `help` exits 0. Collisions do not fail `check`: `load` reports them as advice, the last source still winning. A step that should stop on them too reads the output for a `collisions:` line with entries beneath it. `--json` exits as the plain text does.
+It exits 0 for an answer and 1 for anything else: the core's `error:`, a usage error, a flag it does not know, one without its value, or `--doc` with `--tokens` (with the usage, on stderr), a word no command has, an `across` with a row the core threw for, and a `check` whose collection check lists anything, so `toghen-query --doc ds.resolver.json check` can stop a CI step on its own. `help` exits 0. Collisions do not fail `check`: `load` reports them as advice, the last source still winning. A step that should stop on them too reads the output for a `collisions:` line with entries beneath it. `--json` exits as the plain text does.
 
 **A prompt.** Give no query. The prompt is `query>`. It reads one query a line. Type `help` for the commands, and `exit` or press Ctrl-D to leave.
 
@@ -76,6 +76,7 @@ value button.hover.backgroundColor how theme=dark density=compact
 - The **path** goes to the core as typed. A reference path, the form written inside braces in a token file, is enough: the document has one collection, and the core puts its name in front. A lookup path, with the collection, works for `value`, `type` and `refs` only, not for their `how` and `depends` forms: the other forms read the collection's name as the path's first group and find nothing there, so an answer of `(none)` may mean the path was written with its collection. `css <path>` takes either: the core puts the collection in front of a path without it, and refuses a path that names no token.
 - A **form word** after the path picks another way to ask: `across`, `how`, `depends`, `vocabulary`, `axes`, `group`, an attribute name starting `$`.
 - A **`modifier=context` pair** names a context. It splits at its first `=`: all that follows is the context's name, which the core checks. Where a form takes a mode, the pairs together name it: `theme=dark density=compact`. With `value … how`, they are the input of the late-bound value. With `applies`, an `axis=value` pair is the selection. A form that reads no pair, `system`, `across`, `depends`, `check` or `css`, refuses one as a usage error.
+- A word the form would not use is a usage error too: a second word after the path, as in `value button.backgroundColor across foo`, or any word after `system` or `check`.
 
 ## What an answer looks like
 
@@ -102,9 +103,9 @@ The core answers every command. A question it cannot answer gets no command here
 | Flag | What it does |
 |---|---|
 | `--doc <file>` | Loads a resolver document with the core's `load`, following every file it names. |
-| `--tokens <file>` | Loads bare token files instead. Repeat the flag for more files. The core's `load` wraps them in a one-set resolver document, in the order given. The collection is named after the folder that holds the files. |
+| `--tokens <file>` | Loads bare token files instead: given with `--doc`, it is a usage error. Repeat the flag for more files. The core's `load` wraps them in a one-set resolver document, in the order given. The collection is named after the folder that holds the files. |
 | `--overrides <file>` | Reads an overrides map, a JSON object, and hands it to the core's `load` as it is. A key is a `$ref` as written in a document; its value is the file to read instead. The core resolves a relative value against the document that holds the reference, not against the folder you run the command in. See [Theme a system with a map](https://codeberg.org/Toghen/lib/src/branch/main/guide.md#theme-a-system-with-a-map). |
-| `--build <how>` | `sum` (the default): the defaults and each context alone. `product`: every combination. `modifier=context,…`: one combination, as a one-mode system. |
+| `--build <how>` | `sum` (the default): the defaults and each context alone. `product`: every combination. `modifier=context,…`: one combination, as a one-mode system. Anything else is refused, exit 2. |
 | `--json` | One line of JSON for each answer. |
 | `--session <file>` | Replays a session file. A query given with it is a usage error. |
 | `--help` | Prints the usage. |

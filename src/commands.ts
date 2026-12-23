@@ -45,8 +45,8 @@ export interface Command {
   word: string;
   /** The questions of section 5 of the core review it absorbs. */
   questions: number[];
-  /** The command asks about a path, so a line without one is a usage error. */
-  path?: true;
+  /** True: the command asks about a path, so a line without one is a usage error. False: it reads none, so a line with one is. */
+  path?: boolean;
   forms: Form[];
 }
 
@@ -65,6 +65,7 @@ export const commands: Command[] = [
   {
     word: 'system',
     questions: [1, 2, 3, 21, 22, 23],
+    path: false,
     forms: [
       {
         usage: 'system',
@@ -288,6 +289,7 @@ export const commands: Command[] = [
   {
     word: 'check',
     questions: [29],
+    path: false,
     forms: [
       {
         usage: 'check',

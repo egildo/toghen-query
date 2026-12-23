@@ -55,6 +55,8 @@ async function readMap(file: string): Promise<Record<string, string>> {
 export async function loadSource({ doc, tokens, build = 'sum', overrides }: Source): Promise<Loaded> {
   const entry = doc ? resolve(doc) : tokens?.length ? tokens.map((file) => resolve(file)) : undefined;
   if (!entry) throw new Error('Give a resolver document with --doc, or token files with --tokens.');
+  if (build !== 'sum' && build !== 'product' && !build.split(',').every((pair) => /^[^=]+=/.test(pair)))
+    throw new Error(`The build (--build, or @build in a session) is sum, product or modifier=context,…, not "${build}".`);
   const map = overrides === undefined ? undefined : await readMap(resolve(overrides));
   const result = await load(entry, { read, overrides: map });
 

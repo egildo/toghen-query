@@ -35,7 +35,10 @@ export function ask(loaded: Loaded, line: string): Answer {
   if (!command) return { lines: [`unknown command '${word}'. Try help.`], kind: 'unknown' };
   const form = formOf(command, args);
   const usage = command.forms.map((f) => `usage: ${f.usage}`);
-  if (!form || (command.path && args.path === undefined) || (form.pairs === false && args.pairs.length > 0)) {
+  // Words the call would not use, which would otherwise be dropped in silence. No form reads two words after the path.
+  const unused =
+    args.rest.length > 1 || (command.path === false && args.path !== undefined) || (form?.pairs === false && args.pairs.length > 0);
+  if (!form || (command.path && args.path === undefined) || unused) {
     return { command, lines: usage, kind: 'usage' };
   }
   try {

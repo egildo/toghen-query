@@ -219,6 +219,45 @@ describe('the exit code of a one-shot query', () => {
     assert.match(stderr, /^error: .*--session.*\nusage: toghen-query /);
   });
 
+  it('1 for --doc with --tokens, one of which would not be read', () => {
+    const { stdout, stderr, status } = run([...doc, '--tokens', `${EXAMPLE}roles.tokens.json`, 'type', 'surface.accent']);
+    assert.equal(status, 1);
+    assert.equal(stdout, '');
+    assert.match(stderr, /^error: .*--doc.*--tokens.*\nusage: toghen-query /);
+  });
+
+  it('1 for a word no form reads, and for a path where the command asks about none', () => {
+    for (const [query, usage] of [
+      ['value button.backgroundColor across foo', 'value <path> [modifier=context …]'],
+      ['type button.backgroundColor foo', 'type <path> [modifier=context …]'],
+      ['paths button $description foo', 'paths [group] [modifier=context …]'],
+      ['css --surface-raised theme foo', 'css <path>'],
+      ['system foo', 'system'],
+      ['check foo', 'check'],
+    ]) {
+      const { stdout, status } = run([...doc, ...query.split(' ')]);
+      assert.ok(stdout.startsWith(`usage: ${usage}\n`), `${query}: ${stdout}`);
+      assert.equal(status, 1);
+    }
+    for (const query of ['paths', 'paths button', 'paths button $description', 'system']) {
+      assert.equal(run([...doc, ...query.split(' ')]).status, 0, query);
+    }
+  });
+
+  it('2 for a --build that is no build, whether or not the document has modifiers', (t) => {
+    const plain = ['--tokens', `${EXAMPLE}roles.tokens.json`];
+    for (const build of ['prodcut', 'theme', '=dark', 'theme=dark,', '']) {
+      for (const source of [doc, plain]) {
+        const { stdout, stderr, status } = run([...source, '--build', build, 'type', 'surface.accent']);
+        assert.equal(stdout, '');
+        assert.equal(stderr, `error: The build (--build, or @build in a session) is sum, product or modifier=context,…, not "${build}".\n`);
+        assert.equal(status, 2);
+      }
+    }
+    assert.equal(run(['--session', fileFor(t, 'build.session', '@build prodcut\n\n> system\n')]).status, 2);
+    assert.equal(run([...doc, '--build', 'theme=dark,density=compact', 'type', 'surface.accent']).status, 0);
+  });
+
   it('0 for help, which is answered as a usage and is not one', () => {
     const { stdout, status } = run([...doc, 'help']);
     assert.match(stdout, /^value <path>/m);

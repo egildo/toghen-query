@@ -26,7 +26,7 @@ Three forms read more than one export. Each says so in its last line.
 
 ### Exit codes
 
-A one-shot query exits 0 for an answer and 1 for anything else: the core threw (`error:`), the line was a usage error, or its word is no command. A command line the flags cannot be read from, a flag it does not know or one without its value, is a usage error too, and exits 1 with the usage. So is a query given with `--session`, which a session would not ask. `help` is answered as a usage and exits 0. A form may say that its answer is a failure, and two do. `check`: 1 when the collection's `check` lists any `incomplete`, `holes`, `nonFactorable`, `sameCssName` or `unresolvable` entry. `value … across`: 1 when the core threw for any mode, as a query the core threw for exits. Collisions print beside them and do not fail, because `load` reports them as advice, the last source still winning ([lib's reference](https://codeberg.org/Toghen/lib/src/branch/main/reference.md)). The prompt exits 0, whatever it answered. A session exits by whether its replay equals the file, and a load that throws exits 2, with the line that says why, the core's or, for the overrides map, this package's, and no usage, since the arguments were read.
+A one-shot query exits 0 for an answer and 1 for anything else: the core threw (`error:`), the line was a usage error, or its word is no command. A command line the flags cannot be read from, a flag it does not know or one without its value, is a usage error too, and exits 1 with the usage. So are a query given with `--session`, which a session would not ask, and `--doc` with `--tokens`, one of which would not be read. `help` is answered as a usage and exits 0. A form may say that its answer is a failure, and two do. `check`: 1 when the collection's `check` lists any `incomplete`, `holes`, `nonFactorable`, `sameCssName` or `unresolvable` entry. `value … across`: 1 when the core threw for any mode, as a query the core threw for exits. Collisions print beside them and do not fail, because `load` reports them as advice, the last source still winning ([lib's reference](https://codeberg.org/Toghen/lib/src/branch/main/reference.md)). The prompt exits 0, whatever it answered. A session exits by whether its replay equals the file, and a load that throws exits 2, with the line that says why, the core's or, for the overrides map and the build, this package's, and no usage, since the arguments were read.
 
 This computes no semantics. The code reads the kind of answer `ask` already sorts every answer into, and, for `check`, whether the lists the core calls "what is wrong with the collection's tokens" are empty. A session holds no exit code, so the codes are held by `test/ways-in.test.ts`, which runs the command as a process.
 
@@ -50,6 +50,7 @@ A path goes to the core as typed. The core's one-collection shorthand reads a pa
 - `--build sum`: `resolveContextsToDesignSystem`. The default.
 - `--build product`: `resolveAllToDesignSystem`.
 - `--build modifier=context,…`: `resolveToDesignSystem`, one combination as a one-mode system.
+- Any other build is refused before the document is read, in `--build` as in a session's `@build`. For a document without modifiers the core reads no input, so a misspelt `product` would answer as if it had been understood.
 
 The loaded document gives one collection. Its name is the first of `getCollectionNames`.
 
@@ -80,7 +81,7 @@ The table is in `src/commands.ts`, one entry for each command: the word, the que
 | `css` | `css <path>` | `cssPropertyNameOf` |
 | | `css <--property> <modifier>` | `cssLinkName` |
 
-A word after the path that no form has is a usage error, which prints the command's forms. So is a `name=value` pair given to a form that reads none: `system`, `value … across`, `refs … depends`, `check` and both forms of `css`.
+A word after the path that no form has is a usage error, which prints the command's forms. So is a `name=value` pair given to a form that reads none: `system`, `value … across`, `refs … depends`, `check` and both forms of `css`. So is a word the call would not use: a second word after the path, which no form reads, and a path given to `system` or `check`. An answer that dropped it would read as an answer to it.
 
 ## Printing
 
