@@ -1,6 +1,6 @@
 # @toghen/query — Specifications
 
-> **Audience:** developers and AI coding agents changing `toghen-query`. How to use it is in [guide.md](./guide.md). The rulings and what was rejected are in [decisions.md](./decisions.md). The questions it asks are the core's question set, in [toghen-lib's specs](https://codeberg.org/Toghen/lib/src/branch/main/specs.md#the-questions-the-core-answers).
+> **Audience:** developers changing `toghen-query`. How to use it is in [guide.md](./guide.md). The rulings and what was rejected are in [decisions.md](./decisions.md). The questions it asks are the core's question set, in [lib's specs](https://codeberg.org/Toghen/lib/src/branch/main/specs.md#the-questions-the-core-answers).
 
 ---
 
@@ -143,7 +143,7 @@ A session is the spec, and its answers are the golden files.
 - The `strings` session asks a synthetic document whose descriptions hold a paragraph break, a line break, a first `#` or `>`, and nothing at all: each is printed as JSON, so the session still reads back.
 - The `overlay-and-map` session asks the running example three ways: the base, the overlay `ds.warm.resolver.json`, and the base read with `warm.overrides.json`. It is the one session that changes its source mid-way.
 
-The running example is in [toghen-lib/example](https://codeberg.org/Toghen/lib/src/branch/main/example/). The core cannot depend on this package, so the core keeps its own unit tests and its own example test.
+The running example is in [lib's `example/` folder](https://codeberg.org/Toghen/lib/src/branch/main/example/). The core cannot depend on this package, so the core keeps its own unit tests and its own example test.
 
 ## Not designed
 

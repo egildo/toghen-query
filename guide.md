@@ -2,7 +2,7 @@
 
 `toghen-query` asks the core of Toghen a question and prints the answer. It is for a person who wants to see what the core says about a token, a mode or a component, and for a contributor who wants to pin that answer in a test. It does not compute anything itself. The reason is in [specs.md](./specs.md).
 
-The examples use the [running example](https://codeberg.org/Toghen/lib/src/branch/main/model.md#the-running-example), the document `ds`, which lives in [toghen-lib/example](https://codeberg.org/Toghen/lib/src/branch/main/example/).
+The examples use the [running example](https://codeberg.org/Toghen/lib/src/branch/main/model.md#the-running-example), the document `ds`, which lives in [lib's `example/` folder](https://codeberg.org/Toghen/lib/src/branch/main/example/).
 
 ## Run it
 
@@ -198,7 +198,7 @@ The sessions that exist:
 
 ## The commands
 
-`help` prints every form from the code. Each command absorbs questions of section 5 of the [core review](https://codeberg.org/Toghen/lib/src/branch/main/core-review.md); the list is in [toghen-lib's decisions](https://codeberg.org/Toghen/lib/src/branch/main/decisions.md#ruled-the-core-answers-nine-questions-21-october-2026).
+`help` prints every form from the code. Each command absorbs questions of section 5 of the [core review](https://codeberg.org/Toghen/lib/src/branch/main/core-review.md); the list is in [lib's decisions](https://codeberg.org/Toghen/lib/src/branch/main/decisions.md#ruled-the-core-answers-nine-questions-21-october-2026).
 
 | Command | Asks | Core export |
 |---|---|---|
