@@ -373,7 +373,9 @@ describe('the exit code of a one-shot query', () => {
   it('0 for a css link of a token one context alone defines, of an escaped name, and of an axis of the parts', (t) => {
     const ink = { $type: 'color', $value: { colorSpace: 'srgb', components: [0, 0, 0] } };
     // A group named like the document, whose name the core reads as the collection's when it comes first in a path.
-    const base = { size: { '1/2': { $type: 'dimension', $value: { value: 4, unit: 'px' } } }, kit: { ink } };
+    // And one whose parts vocabulary the core refuses, which a modifier's link does not need.
+    const faulty = { $extensions: { 'com.toghen': { css: { parts: 'hover' } } }, ink };
+    const base = { size: { '1/2': { $type: 'dimension', $value: { value: 4, unit: 'px' } } }, kit: { ink }, faulty };
     const kit = {
       version: '2025-11-01',
       name: 'kit',
@@ -386,6 +388,7 @@ describe('the exit code of a one-shot query', () => {
       [file, 'css --glow-ink theme', '--glow-ink--theme'],
       [file, 'css --size-1\\/2 theme', '--size-1\\/2--theme'],
       [file, 'css --kit-ink theme', '--kit-ink--theme'],
+      [file, 'css --faulty-ink theme', '--faulty-ink--theme'],
       [doc, 'css --button-background-color variant', '--button-background-color--variant'],
     ] as [string[], string, string][]) {
       const { stdout, status } = run([...source, ...query.split(' ')]);

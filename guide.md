@@ -89,7 +89,7 @@ value button.hover.backgroundColor how theme=dark density=compact
 - A **form word** after the path picks another way to ask: `across`, `how`, `depends`, `vocabulary`, `axes`, `group`, an attribute name starting `$`, and for `css` a modifier's name, or an axis's: the core names a folded axis's link as it names a modifier's. The property before it must be a token's, as `css <path>` prints it, and the document must have the modifier or the axis. Any other is refused.
 - A **`modifier=context` pair** names a context. It splits at its first `=`: all that follows is the context's name, which the core checks. Where a form takes a mode, the pairs together name it: `theme=dark density=compact`. The core refuses a mode it does not know, or that was not built, whatever the path. With `value … how`, they are the input of the late-bound value. With `applies`, an `axis=value` pair is the selection, and a pair whose axis or value the component's vocabulary does not have is refused. A form that reads no pair, `system`, `across`, `depends`, `check` or `css`, refuses one as a usage error. When a modifier or an axis is given twice, the last one counts, and each must name something.
 - A **word the form would not use** is a usage error too: a second word after the path, as in `value button.backgroundColor across foo`, or any word after `system`, `check` or `help`.
-- Words are split at spaces, and quotes do not join them. So a path or a context whose name holds a space cannot be asked for in a query.
+- Words are split at spaces, and quotes do not join them. So a path, a modifier or a context whose name holds a space cannot be asked for in a query.
 
 ## What an answer looks like
 

@@ -282,7 +282,7 @@ gained a `collisions` line and `load` in its last line, in `a-broken-document`, 
 - **The core's `applies` takes any selection,** so the command asks `vocabularyAt` first. The rule that an answer is one call holds, because a refusal is no answer. It prints no export line: `— applies` under it would say that the core refuses such a pair, and it does not.
 - **The vocabulary at the component is not all of it.** A part may declare an axis of its own, for the parts nested in it, and the core's `applies` reads it. So the vocabulary is read at the component's tokens too.
 - **A document may have a group named like itself,** and the core reads such a name at the start of a path as the collection's. So `css` asks for each token's custom property by its lookup path. By the path alone, one such group made every link of the document an error.
-- **An axis stays a word of `css`.** The core names a folded axis's link with `cssLinkName` too, so `css --button-background-color variant` still answers.
+- **An axis stays a word of `css`.** The core names a folded axis's link with `cssLinkName` too, so `css --button-background-color variant` still answers. The vocabulary is read only for a word that is no modifier: a vocabulary the core refuses does not stop a modifier's link.
 
 **Noticed, not fixed:**
 
@@ -290,6 +290,7 @@ gained a `collisions` line and `load` in its last line, in `a-broken-document`, 
 - `type` prints `(none)` for a path that names no token, as for a token without a type.
 - An axis that only a plain subgroup of the component declares is accepted, though it selects nothing there.
 - `css` knows the names the core gives. A name that an adapter was told to give instead is refused as a property of no token.
+- `css` answered for a modifier whose name holds a space when it was typed with the hyphen its link has: `css --surface-raised color-scheme`, for a modifier `color scheme`. That word names no modifier, so it is refused now, and such a modifier cannot be asked for: the open question below on names with a space covers it.
 
 ## Open questions
 

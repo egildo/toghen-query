@@ -27,7 +27,7 @@ Three forms read more than one export. Each says so in its last line.
 Two exports take a word that names nothing. `applies` answers as if a wrong pair of the selection were not there, and `cssLinkName` joins any two strings. So the command first asks the core what the document has, and refuses a word that is not in the list:
 
 - For `applies`, the axes and values of the vocabulary in force at the component (`vocabularyAt`), and at the tokens below it, because a part may declare an axis for the parts nested in it.
-- For `css <--property> <modifier>`, the custom property of every token (`cssPropertyNameOf`), in whichever mode it has a value. Each is asked by its lookup path, because a document may have a group named like itself. Then the document's modifiers (`getModifiers`), and the axes in force at the token (`vocabularyAt`), because `cssLinkName` names a folded axis's link too.
+- For `css <--property> <modifier>`, the custom property of every token (`cssPropertyNameOf`), in whichever mode it has a value. Each is asked by its lookup path, because a document may have a group named like itself. Then the document's modifiers (`getModifiers`), and, for a word that is none of them, the axes in force at the token (`vocabularyAt`), because `cssLinkName` names a folded axis's link too.
 
 Three more forms ask first whether the core knows the contexts named. The error is then the core's own, as in every form that takes a mode.
 

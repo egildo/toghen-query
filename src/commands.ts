@@ -95,9 +95,10 @@ const wrongLink = ({ resolver, system, collection }: Loaded, { path, rest: [word
   const tokens = pathsUnder(collection).filter((token) => system.cssPropertyNameOf(`${collection.name}.${token}`) === path);
   if (tokens.length === 0) return `No token has the custom property '${path}'. Ask for a token's with css <path>.`;
   const modifiers = resolver.getModifiers().map((modifier) => modifier.name);
+  if (modifiers.includes(word)) return;
   // The core names the link of a folded axis as it names a modifier's.
   const axes = [...new Set(tokens.flatMap((token) => Object.keys(collection.vocabularyAt(token))))];
-  if (![...modifiers, ...axes].includes(word))
+  if (!axes.includes(word))
     return `The document has no modifier or axis '${word}'. Modifiers: ${listLine(modifiers)}. Axes: ${listLine(axes)}.`;
 };
 
