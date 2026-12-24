@@ -24,11 +24,13 @@ Three forms read more than one export. Each says so in its last line.
 - `check` prints the collection's `check` and, beside it, the collisions `load` returned. The core's question set names `load` among the answerers of the `check` question.
 - `value <path> across` calls `resolveValue` once for each mode that `getModes` lists. It prints the rows and compares none. It is the one admitted bend: the core has no export for one token in every mode. A mode the core throws for gets a row with the core's error, and the other rows still print. With `--json`, a row is `[mode, value]`, or `[mode, null, message]` for a mode the core threw for.
 
+One export takes a word that names nothing, and answers as if it were not there: `applies`, for a pair of the selection. So the command first asks the core what the document has, and refuses a word that is not in the list. For `applies` the list is the vocabulary in force at the component (`vocabularyAt`), and at the tokens below it, because a part may declare an axis for the parts nested in it. The refusal is not an answer, so the rule holds: an answer is still one call. It compares a word with the names the core gives, and nothing more.
+
 ### Exit codes
 
 The [guide](./guide.md#exit-codes) lists the codes. These are the rules behind them.
 
-- **0 and 1 say whether the question was answered.** 1 is for a query the core threw for, a usage error, and a word that is no command. `help` is answered as a usage and exits 0.
+- **0 and 1 say whether the question was answered.** 1 is for a query the core threw for, a word the command refuses, a usage error, and a word that is no command. `help` is answered as a usage and exits 0.
 - **An answer can be a failure.** A form says so, and two do. `check` fails when the collection's `check` lists any `incomplete`, `holes`, `nonFactorable`, `sameCssName` or `unresolvable` entry. `value … across` fails when the core threw for any mode, as a query the core threw for does. Collisions do not fail `check`, because `load` reports them as advice, the last source still winning ([lib's reference](https://codeberg.org/Toghen/lib/src/branch/main/reference.md#loadentry-options-promiseloadresult)).
 - **What would not be read is refused.** A session would not ask a query given with `--session`, and only one of `--doc` and `--tokens` is read. Both are usage errors, as a flag the command does not know is.
 - **2 says that nothing could be asked.** No document was given, or a load threw. The line that says why is the core's, or, for the overrides map and the build, this package's. For token files that share no folder, only the advice that ends it is this package's ([Loading](#loading)). No usage follows it, since the arguments were read.
@@ -96,7 +98,7 @@ A word after the path that no form has is a usage error, which prints the comman
 
 A command's printer turns what the core returned into lines of text. It decides nothing. A value is one line of JSON when it is short, and indented lines when it is not. A string is printed as it is, unless a session would misread it: when it is blank, holds a line break, or starts with `#` or `>`, it is printed as JSON, on one line. A list is one item a line, or `(none)`. An error prints its message as the core gave it, on one line, after `error: `. The order is the order the core gives, so an answer is the same every time. No printer emits a blank line, because a session reads a blank line as the gap between two answers.
 
-Every answer ends with a line `— <export>`, the export the form called. A usage error has no such line, because no export gave it.
+Every answer ends with a line `— <export>`, the export the form called. A usage error has no such line, because no export gave it, and neither has a refusal of the command's own ([The one rule](#the-one-rule)).
 
 ### Where the lines of `system` and `check` come from
 
@@ -133,7 +135,7 @@ A session is the spec, and its answers are the golden files.
 
 - It is a transcript, so a reader sees a question and the core's answer together. The [guide](./guide.md) quotes real sessions, and a change in the core shows in a session before it shows in a doc.
 - `test/sessions.test.ts` replays every file under `sessions/` against the running example, or the documents its source lines name, and compares exactly. `UPDATE_SESSIONS=1` rewrites the answers in place, as the core's example test does with `UPDATE_EXAMPLE=1`.
-- The `applies` session holds the token that applies under a selection, as the core rules it.
+- The `applies` session holds the token that applies under a selection, as the core rules it, and the refusal of a pair that names no value or no axis.
 - The `defects` session asks the three behaviours the core review called defects, and holds the answers the core gives since the fixes. The synthetic document it asks is in `sessions/fixtures/`.
 - The `a-broken-document` session asks a synthetic document with a reference to no token, a composite overridden in part and a token one context alone defines: the document-wide check, which lists the dangling reference in each mode, the error of that reference, and the token one context defines, across every mode, with the core's error on the rows it throws for.
 - The `defects` session's fixture also has a token two sources of one set give a `$value`, so its `check` shows a collision.

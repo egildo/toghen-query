@@ -281,6 +281,43 @@ describe('the exit code of a one-shot query', () => {
     }
   });
 
+  it('1 for an applies with a pair that names no axis, no value of its axis, or cannot be read', (t) => {
+    const parts = (vocabulary: object) => ({ $extensions: { 'com.toghen': { css: { parts: vocabulary } } } });
+    const ink = (red: number) => ({ ink: { $type: 'color', $value: { colorSpace: 'srgb', components: [red, 0, 0] } } });
+    // The hover part declares an axis of its own, for the parts nested in it.
+    const hover = { ...parts({ size: { small: '.small' } }), ...ink(0.5), small: ink(1) };
+    const tokens = { ...parts({ state: { hover: ':hover', pressed: ':active' } }), tag: { ...ink(0), hover } };
+    const tag = ['--tokens', fileFor(t, 'tag.tokens.json', JSON.stringify(tokens)), 'applies', 'tag'];
+    const noAxis = (axis: string) => `The parts vocabulary at 'tag' has no axis '${axis}'. Axes: state, size.`;
+    const noValue = (value: string) => `Axis 'state' at 'tag' has no value '${value}'. Values: hover, pressed.`;
+    for (const [pairs, refusal] of [
+      [['nope=x'], noAxis('nope')],
+      [['constructor=x'], noAxis('constructor')],
+      [['State=hover'], noAxis('State')],
+      [['=hover'], noAxis('')],
+      [['state=nope'], noValue('nope')],
+      [['state='], noValue('')],
+      [['state=hover,mood=alert'], noValue('hover,mood=alert')],
+      // Each pair is read, also one that a later pair of its axis would replace.
+      [['state=nope', 'state=hover'], noValue('nope')],
+    ] as [string[], string][]) {
+      const { stdout, status } = run([...tag, ...pairs]);
+      assert.equal(stdout, `error: ${refusal}\n`);
+      assert.equal(status, 1);
+    }
+    assert.deepEqual(JSON.parse(run([...tag, 'nope=x', '--json']).stdout), { error: noAxis('nope') });
+    for (const [pairs, path] of [
+      [[], 'tag.ink'],
+      [['state=pressed'], 'tag.ink'],
+      [['state=hover'], 'tag.hover.ink'],
+      [['state=hover', 'size=small'], 'tag.hover.small.ink'],
+    ] as [string[], string][]) {
+      const { stdout, status } = run([...tag, ...pairs]);
+      assert.equal(stdout, `ink  ${path}\n— applies\n`);
+      assert.equal(status, 0);
+    }
+  });
+
   it('2 for a --build that is no build, whether or not the document has modifiers', (t) => {
     const plain = ['--tokens', `${EXAMPLE}roles.tokens.json`];
     for (const build of ['prodcut', 'theme', '=dark', 'theme=dark,', '']) {

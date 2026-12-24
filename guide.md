@@ -65,7 +65,7 @@ It prints the transcript again with the answers the core gives now, always as pl
 | Code | When |
 |---|---|
 | 0 | An answer, or `help`. A prompt, whatever it answered. A session whose replay equals its file. |
-| 1 | The core's `error:`. A usage error. A word no command has. An `across` with a row the core threw for. A `check` that lists anything but collisions. A session whose replay differs from its file. |
+| 1 | An `error:`, the core's or the command's own. A usage error. A word no command has. An `across` with a row the core threw for. A `check` that lists anything but collisions. A session whose replay differs from its file. |
 | 2 | Nothing could be asked: no document was given, a file could not be read, or the document, the overrides map or the build was refused. |
 
 So `toghen-query --doc ds.resolver.json check` can stop a CI step on its own. Collisions do not fail `check`: `load` reports them as advice, the last source still winning. A step that should stop on them too reads the output for a `collisions:` line with entries beneath it. `--json` exits as the plain text does.
@@ -87,7 +87,7 @@ value button.hover.backgroundColor how theme=dark density=compact
 - The **question word** picks the command. There are nine, one for each of the core's questions. `help` lists every form.
 - The **path** goes to the core as typed. A reference path, the form written inside braces in a token file, is enough: the document has one collection, and the core puts its name in front. A lookup path, with the collection, works for `value`, `type` and `refs` only, not for their `how` and `depends` forms: the other forms read the collection's name as the path's first group and find nothing there, so an answer of `(none)` may mean the path was written with its collection. `css <path>` takes either: the core puts the collection in front of a path without it, and refuses a path that names no token.
 - A **form word** after the path picks another way to ask: `across`, `how`, `depends`, `vocabulary`, `axes`, `group`, an attribute name starting `$`, and for `css` a modifier's name.
-- A **`modifier=context` pair** names a context. It splits at its first `=`: all that follows is the context's name, which the core checks. Where a form takes a mode, the pairs together name it: `theme=dark density=compact`. With `value … how`, they are the input of the late-bound value. With `applies`, an `axis=value` pair is the selection. A form that reads no pair, `system`, `across`, `depends`, `check` or `css`, refuses one as a usage error. When a modifier or an axis is given twice, the last one counts.
+- A **`modifier=context` pair** names a context. It splits at its first `=`: all that follows is the context's name, which the core checks. Where a form takes a mode, the pairs together name it: `theme=dark density=compact`. With `value … how`, they are the input of the late-bound value. With `applies`, an `axis=value` pair is the selection, and a pair whose axis or value the component's vocabulary does not have is refused. A form that reads no pair, `system`, `across`, `depends`, `check` or `css`, refuses one as a usage error. When a modifier or an axis is given twice, the last one counts.
 - A **word the form would not use** is a usage error too: a second word after the path, as in `value button.backgroundColor across foo`, or any word after `system`, `check` or `help`.
 - Words are split at spaces, and quotes do not join them. So a path or a context whose name holds a space cannot be asked for in a query.
 
@@ -102,12 +102,14 @@ color                                  an answer, then the export
 error: Mode 'theme=sepia' …            the core's own error, then the export
 — resolveValue
 
+error: Axis 'state' at 'button' has no value 'nope'. …   the command's own refusal of a word that names nothing, and no export
+
 usage: value <path> [modifier=context …]   a word no form has: the command's forms, and no export
 ```
 
 A string is printed as it is, unless it would break a transcript: a string that is blank, holds a line break, or starts with `#` or `>` is printed as JSON, quoted, on one line (`"First paragraph.\n\nSecond paragraph."`).
 
-`--json` prints one line of JSON for each answer instead: `{"questions":[12,13],"export":"resolveToken","answer":"color"}`, or `{"questions":[8,11,…],"export":"resolveValue","error":"…"}`. A usage error is `{"usage":"…"}`, and a word no command has is `{"unknown":"…"}`.
+`--json` prints one line of JSON for each answer instead: `{"questions":[12,13],"export":"resolveToken","answer":"color"}`, or `{"questions":[8,11,…],"export":"resolveValue","error":"…"}`. A refusal of the command's own is `{"error":"…"}`, a usage error is `{"usage":"…"}`, and a word no command has is `{"unknown":"…"}`.
 
 The core answers every command. A question it cannot answer gets no command here until it can: the gap is filled in the core, and the package then asks.
 
@@ -187,7 +189,7 @@ The sessions that exist:
 | [where-a-value-comes-from](./sessions/where-a-value-comes-from.session) | The button's background: its value, what it refers to, the chain of what it refers to, its dependencies, its type and its CSS names |
 | [across-contexts](./sessions/across-contexts.session) | One token in every mode, a combination the sum did not build, and the late-bound answer |
 | [parts](./sessions/parts.session) | What lies under the button, the vocabulary of a group, a path's parts and twins, the button's axes, a group that is a part, and the error for two values of one axis |
-| [applies](./sessions/applies.session) | Which token applies under a selection, and with none |
+| [applies](./sessions/applies.session) | Which token applies under a selection, and with none, and two pairs that name nothing |
 | [defects](./sessions/defects.session) | Three behaviours the core review called defects, with the answers the core gives since they were fixed, and a collision in the check |
 | [a-broken-document](./sessions/a-broken-document.session) | The document-wide check of a broken document, the error of a reference to no token, and a token one context alone defines, in every mode |
 | [same-css-name](./sessions/same-css-name.session) | The document-wide check of two dimension tokens whose paths give one custom-property name |

@@ -10,7 +10,7 @@
  */
 
 import { isAbsolute, relative } from 'node:path';
-import { cssLinkName } from '@toghen/lib';
+import { cssLinkName, type Collection } from '@toghen/lib';
 import type { Loaded } from './load.js';
 import { pairsOf } from './load.js';
 import { indent, linesOrNone, listLine, messageLines, table, valueLines } from './print.js';
@@ -39,6 +39,8 @@ export interface Form {
   fails?: (answer: any) => boolean;
   /** False for a form that reads no `name=value` pair, so a line with one is a usage error. */
   pairs?: false;
+  /** What is wrong with a word that the export would take as it is, though the document has nothing of that name. */
+  refuses?: (loaded: Loaded, args: Args) => string | undefined;
 }
 
 export interface Command {
@@ -52,6 +54,23 @@ export interface Command {
 
 /** The modifier-and-context words as the one mode name the core reads (`theme=dark density=compact`). */
 const modeOf = ({ pairs }: Args) => (pairs.length ? pairs.join(' ') : undefined);
+
+/** Every token path under a group, whichever of the modes gives it a value. */
+const pathsUnder = (collection: Collection, group?: string) => [
+  ...new Set(collection.getModes().flatMap((mode) => collection.getAllPaths(mode, group))),
+];
+
+/** What is wrong with the first `axis=value` pair the component's vocabulary does not have. */
+const wrongPair = ({ collection }: Loaded, { path, pairs }: Args) => {
+  // A part may declare an axis of its own, for the parts nested in it, so the vocabulary is read at each token too.
+  const vocabularies = [path!, ...pathsUnder(collection, path)].map((at) => collection.vocabularyAt(at));
+  const axes = new Set(vocabularies.flatMap((vocabulary) => Object.keys(vocabulary)));
+  for (const [axis, value] of pairs.flatMap((pair) => Object.entries(pairsOf([pair])))) {
+    if (!axes.has(axis)) return `The parts vocabulary at '${path}' has no axis '${axis}'. Axes: ${listLine([...axes])}.`;
+    const values = new Set(vocabularies.flatMap((vocabulary) => (Object.hasOwn(vocabulary, axis) ? Object.keys(vocabulary[axis]) : [])));
+    if (!values.has(value)) return `Axis '${axis}' at '${path}' has no value '${value}'. Values: ${listLine([...values])}.`;
+  }
+};
 
 /** What one context of a link says: its own value, the base it carries, a fall-through or a hole. */
 const stepLines = (step: any): string[] => {
@@ -281,6 +300,7 @@ export const commands: Command[] = [
       {
         usage: 'applies <component> [axis=value …]',
         export: 'applies',
+        refuses: wrongPair,
         run: ({ collection }, args) => collection.applies(args.path!, pairsOf(args.pairs)),
         print: (answer) => linesOrNone(table(Object.entries(answer).map(([key, path]) => [key, String(path)]))),
       },

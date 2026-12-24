@@ -262,6 +262,27 @@ gained a `collisions` line and `load` in its last line, in `a-broken-document`, 
 - `--build theme=dark,theme=light` keeps the last pair, as a repeated pair in a query does.
 - A set of the document's own whose name starts with a slash and also holds a `#` is taken for a copied one, so `check` prints its name as a path.
 
+## Fixed: words passed over in silence (24 December 2026)
+
+**Status:** done, in 0.3.1. Every answer the existing sessions held is byte-identical.
+
+**Where it comes from.** The round of 23 December 2026 refused the words that no form reads. It left the words that a form reads and that name nothing the document has.
+
+**Fixed:**
+
+- **`applies` refuses a pair that names no axis, no value of its axis, or cannot be read:** an `error:` that names the axes or the values there are, exit 1. `applies tag state=hover,mood=alert` answered as if nothing were selected, with exit 0.
+
+**What it breaks.** A command line with such a word answered with exit 0, and now fails. A saved session with one no longer equals its replay.
+
+**What the build found:**
+
+- **The core's `applies` takes any selection,** so the command asks `vocabularyAt` first. The rule that an answer is one call holds, because a refusal is no answer. It prints no export line: `— applies` under it would say that the core refuses such a pair, and it does not.
+- **The vocabulary at the component is not all of it.** A part may declare an axis of its own, for the parts nested in it, and the core's `applies` reads it. So the vocabulary is read at the component's tokens too.
+
+**Noticed, not fixed:**
+
+- An axis that only a plain subgroup of the component declares is accepted, though it selects nothing there.
+
 ## Open questions
 
 - **Closed:** [a source may change mid-session](#built-a-map-a-source-mid-session-and-what-system-and-check-now-print-21-october-2026). Whether a session may carry more than one document. Today a session asks one, named in its header. A question that compares two documents would need two.
