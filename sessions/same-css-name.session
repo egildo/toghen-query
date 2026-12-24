@@ -11,5 +11,6 @@ non-factorable: (none)
 same-css-name:
   --space-a-b: space.a.b, space.a-b
 unresolvable: (none)
+uncomputable: (none)
 collisions: (none)
 — check, load

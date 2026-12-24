@@ -1,0 +1,56 @@
+{
+  "version": "2025-11-01",
+  "name": "named",
+  "description": "A synthetic document with a modifier whose contexts are high, the default one, and default, which is not.",
+  "sets": {
+    "base": {
+      "sources": [
+        {
+          "ink": {
+            "$type": "color",
+            "$value": {
+              "colorSpace": "srgb",
+              "components": [
+                0,
+                0,
+                0
+              ],
+              "hex": "#000000"
+            }
+          }
+        }
+      ]
+    }
+  },
+  "modifiers": {
+    "contrast": {
+      "default": "high",
+      "contexts": {
+        "high": [],
+        "default": [
+          {
+            "ink": {
+              "$value": {
+                "colorSpace": "srgb",
+                "components": [
+                  0.2,
+                  0.2,
+                  0.2
+                ],
+                "hex": "#333333"
+              }
+            }
+          }
+        ]
+      }
+    }
+  },
+  "resolutionOrder": [
+    {
+      "$ref": "#/sets/base"
+    },
+    {
+      "$ref": "#/modifiers/contrast"
+    }
+  ]
+}

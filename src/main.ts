@@ -11,7 +11,7 @@ import { readFile } from 'node:fs/promises';
 import { createInterface } from 'node:readline';
 import { parseArgs } from 'node:util';
 import { loadSource } from './load.js';
-import { ask, exitCodeOf, render } from './query.js';
+import { ask, exitCodeOf, lineOf, render } from './query.js';
 import { replay } from './session.js';
 
 const USAGE = `usage: toghen-query [--doc <resolver.json> | --tokens <file> [--tokens <file> …]] [--overrides <map.json>] [--build sum|product|modifier=context,…] [--json] [<query> | --session <file>]
@@ -73,7 +73,7 @@ async function main(): Promise<number> {
     return answer;
   };
   if (positionals.length) {
-    const line = positionals.join(' ');
+    const line = lineOf(positionals);
     return exitCodeOf(print(line), line);
   }
   await prompt(print);

@@ -6,9 +6,19 @@ import { commands, formOf, messageOf, type Args, type Command, type Form } from 
 import type { Loaded } from './load.js';
 import { table } from './print.js';
 
+/** A line's words: split at the spaces outside double quotes, which are taken off. */
+const wordsOf = (line: string) => (line.match(/(?:"[^"]*"|[^\s"])+/g) ?? []).map((word) => word.replaceAll('"', ''));
+
+/**
+ * The shell's words as one query line. The shell took the quotes off a name with a space, so they are put back. The
+ * first word is left as it came: no command has a space, so it is one, or a whole query line given as one word.
+ */
+export const lineOf = ([first, ...words]: string[]): string =>
+  [first, ...words.map((word) => (/^$|\s/.test(word) && !word.includes('"') ? `"${word}"` : word))].join(' ');
+
 /** A query line as words. The first is the command, the first word that is not a pair is the path. */
 export function parseQuery(line: string): { word: string; args: Args } {
-  const [word = '', ...words] = line.trim().split(/\s+/);
+  const [word = '', ...words] = wordsOf(line);
   const pairs = words.filter((w) => w.includes('='));
   const [path, ...rest] = words.filter((w) => !w.includes('='));
   return { word, args: { path, rest, pairs } };
@@ -32,6 +42,10 @@ export interface Answer {
 }
 
 export function ask(loaded: Loaded, line: string): Answer {
+  if (line.split('"').length % 2 === 0) {
+    const open = 'The query has a double quote that is not closed.';
+    return { lines: [`error: ${open}`], data: open, kind: 'error' };
+  }
   const { word, args } = parseQuery(line);
   if (word === 'help') return { lines: isHelp(line) ? helpLines() : ['usage: help'], kind: 'usage' };
   const command = commands.find((c) => c.word === word);

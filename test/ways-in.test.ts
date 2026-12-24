@@ -57,6 +57,36 @@ describe('the ways in', () => {
     assert.deepEqual(JSON.parse(stdout), { questions: [12, 13], export: 'resolveToken', answer: 'color' });
   });
 
+  it('a name with a space: quoted for the shell, in a query given as one word, and at the prompt', () => {
+    const doc = ['--doc', `${SESSIONS}fixtures/names-with-spaces.resolver.json`];
+    const answer = '{"colorSpace":"srgb","components":[0,0,0.2],"hex":"#000033"}\n— resolveValue\n';
+    const line = 'value "brand colors.dark blue" "color scheme"="high contrast"';
+    for (const args of [
+      ['value', 'brand colors.dark blue', 'color scheme=high contrast'],
+      // Quotes that reach the command are read as they are.
+      ['value', '"brand colors.dark blue"', '"color scheme"="high contrast"'],
+      [line],
+      // The first word is a command, which has no space, so what stands beside it is a query line of its own.
+      ['value "brand colors.dark blue"', 'color scheme=high contrast'],
+    ]) {
+      const { stdout, status } = run([...doc, ...args]);
+      assert.equal(stdout, answer, args.join(' | '));
+      assert.equal(status, 0);
+    }
+    assert.equal(run(doc, `${line}\n`).stdout, answer);
+    assert.equal(run([...doc, '--build', 'color scheme=high contrast', 'value', 'brand colors.dark blue']).stdout, answer);
+    const link = run([...doc, 'css', '--brand-colors-dark-blue', 'color scheme']);
+    assert.equal(link.stdout, '--brand-colors-dark-blue--color-scheme\n— cssLinkName\n');
+    assert.equal(link.status, 0);
+  });
+
+  it('an empty shell word is a word, not a gap that the next one fills', () => {
+    const { stdout, status } = run(['--doc', `${EXAMPLE}ds.resolver.json`, 'paths', '', '$description']);
+    assert.equal(stdout, run(['--doc', `${EXAMPLE}ds.resolver.json`], 'paths "" $description\n').stdout);
+    assert.match(stdout, /— getGroupAttribute\n$/);
+    assert.equal(status, 0);
+  });
+
   it('a word no form has prints the usage of the command, and no export', () => {
     const { stdout } = run(['--doc', `${EXAMPLE}ds.resolver.json`, 'value', 'button.backgroundColor', 'sideways']);
     assert.match(stdout, /^usage: value <path> \[modifier=context …\]\n/);
@@ -200,6 +230,26 @@ describe('the exit code of a one-shot query', () => {
     const { stdout, status } = run([...fixture('references-to-nothing.resolver.json'), 'check']);
     assert.match(stdout, /\nunresolvable:\n {2}color\.accent in dark: \{color\.absent\} \(not-found\)\n/);
     assert.equal(status, 1);
+  });
+
+  it('1 for a check that lists only a value that cannot be computed', (t) => {
+    const card = { inset: { $type: 'string', $value: '8px 12px' }, padding: { $type: 'dimension', $value: '{card.inset}' } };
+    const tokens = ['--tokens', fileFor(t, 'card.tokens.json', JSON.stringify({ card }))];
+    const { stdout, status } = run([...tokens, 'check']);
+    assert.match(stdout, /\nunresolvable: \(none\)\nuncomputable:\n {2}card\.padding in \S+: .+\ncollisions: \(none\)\n/);
+    assert.equal(status, 1);
+    assert.equal(run([...tokens, '--json', 'check']).status, 1);
+  });
+
+  it('1 for a quote that is not closed, with no export line', () => {
+    for (const line of ['type "button.backgroundColor', 'type button.backgroundColor"', '"', 'help "']) {
+      const { stdout, status } = run([...doc, line]);
+      assert.equal(stdout, 'error: The query has a double quote that is not closed.\n');
+      assert.equal(status, 1);
+    }
+    assert.deepEqual(JSON.parse(run([...doc, '--json', 'type "button']).stdout), {
+      error: 'The query has a double quote that is not closed.',
+    });
   });
 
   it('1 for css of a path that names no token, with the core error', () => {

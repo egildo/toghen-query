@@ -11,6 +11,7 @@ holes: (none)
 non-factorable: (none)
 same-css-name: (none)
 unresolvable: (none)
+uncomputable: (none)
 collisions:
   legacy.old in set defects.resolver.json#base: defects.resolver.json, defects.legacy.tokens.json
 — check, load

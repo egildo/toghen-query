@@ -1,7 +1,8 @@
 @doc fixtures/broken.resolver.json
 
-# This session asks a synthetic document, fixtures/broken.resolver.json: a reference to no token, a shadow whose blur
-# one context overrides alone, and a token one context defines and the defaults do not.
+# This session asks a synthetic document, fixtures/broken.resolver.json: a reference to no token, a shadow whose
+# extensions one context overrides in part, a token one context defines and the defaults do not, and a padding that
+# refers to a text no dimension can hold.
 
 # Everything wrong with the document, in one call.
 > check
@@ -11,12 +12,16 @@ holes:
   card.glow $value: theme=light
   card.glow $type: theme=light
 non-factorable:
-  card.shadow $value: $value of "card.shadow" is overridden in part: an object merged onto the object beneath it differs from the incoming object alone.
+  card.shadow $extensions: $extensions of "card.shadow" is overridden in part: an object merged onto the object beneath it differs from the incoming object alone.
 same-css-name: (none)
 unresolvable:
   card.border in low/light: {color.missing} (not-found)
   card.border in high/light: {color.missing} (not-found)
   card.border in low/dark: {color.missing} (not-found)
+uncomputable:
+  card.padding in low/light: Token "broken.card.padding" (mode "low/light"): '8px 12px' cannot be computed: it is a list of values, not one dimension; leave the token untyped to keep it as written.
+  card.padding in high/light: Token "broken.card.padding" (mode "high/light"): '8px 12px' cannot be computed: it is a list of values, not one dimension; leave the token untyped to keep it as written.
+  card.padding in low/dark: Token "broken.card.padding" (mode "low/dark"): '8px 12px' cannot be computed: it is a list of values, not one dimension; leave the token untyped to keep it as written.
 collisions: (none)
 — check, load
 
@@ -31,3 +36,8 @@ low/light   error: Token 'card.glow' not found in collection 'broken' for mode '
 high/light  error: Token 'card.glow' not found in collection 'broken' for mode 'high/light'.
 low/dark    {"colorSpace":"srgb","components":[0.2,0.4,1],"hex":"#3366ff"}
 — getModes, resolveValue
+
+# The padding, asked for its value: the check's reason is the error the core gives here.
+> value card.padding
+error: Token "broken.card.padding" (mode "low/light"): '8px 12px' cannot be computed: it is a list of values, not one dimension; leave the token untyped to keep it as written.
+— resolveValue

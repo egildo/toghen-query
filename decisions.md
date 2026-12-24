@@ -297,3 +297,32 @@ gained a `collisions` line and `load` in its last line, in `a-broken-document`, 
 - **Closed:** [a source may change mid-session](#built-a-map-a-source-mid-session-and-what-system-and-check-now-print-21-october-2026). Whether a session may carry more than one document. Today a session asks one, named in its header. A question that compares two documents would need two.
 - Whether `--json` should print a session. Today a session is plain text only.
 - How a query asks for a name that holds a space, such as `brand colors.dark blue`. Today it cannot: words are split at spaces.
+
+## Ruled: a name with a space, and what `check` prints of the core's rulings (24 December 2026)
+
+**Status:** built, not released.
+
+**Where it comes from.** Ruling 14a of house's `.reference/plans/workspace/plan-2026-12-23-rulings.md`, and what rulings 3c, 5a, 7a and 8a changed in the core (lib's `decisions.md`, *Ruled: what lib reads and what it refuses*). This package is released together with that lib: with an older one `check` has no `uncomputable` to read, and without this change a red `check` exits 0.
+
+**The rulings:**
+
+- **14a. A name that holds a space is asked for in double quotes,** on the command line, at the prompt and in a session. They may stand inside a word. A quote that is not closed is an `error:`, exit 1. The shell takes its own quotes off, so the command puts them back around a word with a space. This closes the open question *How a query asks for a name that holds a space*, and the last line of *Noticed, not fixed* in the entry before this one: `css --surface-raised "color scheme"` answers. Not chosen: quotes in the shell only, which a session could not test, and no support at all.
+- **7a. `check` prints `uncomputable:`,** between `unresolvable:` and `collisions:`, one line per token and mode, `<path> in <mode>: <the core's error>`, and fails on it.
+- **8a.** The core refuses a composite that a context gives in part, so `broken.resolver.json` no longer loaded. Its shadow is written whole. The `non-factorable` list stays, for `$extensions` only, and the fixture now overrides those in part. It gained a padding whose value cannot be computed.
+- **3c and 5a** needed no code. Two sessions hold what the core answers: `extends-root-and-ref` and `context-named-default`.
+
+**What it breaks:**
+
+- A `check` that exited 0 may exit 1, for a value that cannot be computed.
+- A saved session that holds a `check` lacks the line `uncomputable:`. Record it again.
+- A query that held a double quote as a character of a name cannot be written any more. There is no escape.
+- After the first word, a shell word with a space in it is one word, where it was split. `value ink 'theme=dark density=compact'` still names that mode, but `value ink how 'theme=dark density=compact'` is refused: write two words. A query given whole as one shell word is read as before.
+- An empty shell word is a word. `value "" across` asked for a path named `across`; now it asks for the empty path. `paths "" '$description'` asks what the root declares, which no query could.
+
+**Departure from the plan.** The plan took `$root` after a space out of the attribute form. The core now refuses it there with a better answer than the usage: `Attributes must start with '$', and $root is a token.` So the code is unchanged, and the session holds that line.
+
+**What was measured.** The new tests and sessions failed before the code and pass with it. Of the sessions there were, only `a-broken-document` changed its answers. Four more gained the line `uncomputable: (none)`, and nothing else.
+
+**What was not measured.** The tests hand the command its words and run no shell. The quoting was tried by hand in zsh only. No document from outside this repository was read.
+
+**Noticed, not fixed:** a path that holds a `=` is read as a pair, quoted or not, so such a token cannot be asked for.
