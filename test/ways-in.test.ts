@@ -318,6 +318,46 @@ describe('the exit code of a one-shot query', () => {
     }
   });
 
+  it('1 for a css link of no custom property, or of no modifier, that the document has', () => {
+    const noProperty = (word: string) => `error: No token has the custom property '${word}'. Ask for a token's with css <path>.\n`;
+    const noModifier = (word: string) =>
+      `error: The document has no modifier or axis '${word}'. Modifiers: theme, density. Axes: variant, state, selection.\n`;
+    for (const [query, expected] of [
+      ['css surface.raised extra', noProperty('surface.raised')],
+      ['css surface.raised theme', noProperty('surface.raised')],
+      ['css --surface-rased theme', noProperty('--surface-rased')],
+      ['css --surface theme', noProperty('--surface')],
+      ['css --surface-raised extra', noModifier('extra')],
+      ['css --surface-raised dark', noModifier('dark')],
+      ['css --surface-raised Theme', noModifier('Theme')],
+    ]) {
+      const { stdout, status } = run([...doc, ...query.split(' ')]);
+      assert.equal(stdout, expected);
+      assert.equal(status, 1);
+    }
+  });
+
+  it('0 for a css link of a token one context alone defines, of an escaped name, and of an axis of the parts', (t) => {
+    const ink = { $type: 'color', $value: { colorSpace: 'srgb', components: [0, 0, 0] } };
+    const kit = {
+      version: '2025-11-01',
+      name: 'kit',
+      sets: { base: { sources: [{ size: { '1/2': { $type: 'dimension', $value: { value: 4, unit: 'px' } } } }] } },
+      modifiers: { theme: { default: 'light', contexts: { light: [], dark: [{ glow: { ink } }] } } },
+      resolutionOrder: [{ $ref: '#/sets/base' }, { $ref: '#/modifiers/theme' }],
+    };
+    const file = ['--doc', fileFor(t, 'kit.resolver.json', JSON.stringify(kit))];
+    for (const [source, query, name] of [
+      [file, 'css --glow-ink theme', '--glow-ink--theme'],
+      [file, 'css --size-1\\/2 theme', '--size-1\\/2--theme'],
+      [doc, 'css --button-background-color variant', '--button-background-color--variant'],
+    ] as [string[], string, string][]) {
+      const { stdout, status } = run([...source, ...query.split(' ')]);
+      assert.equal(stdout, `${name}\n— cssLinkName\n`);
+      assert.equal(status, 0);
+    }
+  });
+
   it('2 for a --build that is no build, whether or not the document has modifiers', (t) => {
     const plain = ['--tokens', `${EXAMPLE}roles.tokens.json`];
     for (const build of ['prodcut', 'theme', '=dark', 'theme=dark,', '']) {

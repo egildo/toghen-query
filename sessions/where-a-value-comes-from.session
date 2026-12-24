@@ -46,3 +46,11 @@ color
 > css --surface-raised theme
 --surface-raised--theme
 — cssLinkName
+
+# A link's name is asked by a custom property the document has, and a modifier it has. A path is not a property, and
+# dark is a context of the theme.
+> css surface.raised theme
+error: No token has the custom property 'surface.raised'. Ask for a token's with css <path>.
+
+> css --surface-raised dark
+error: The document has no modifier or axis 'dark'. Modifiers: theme, density. Axes: variant, state, selection.

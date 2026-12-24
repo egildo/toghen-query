@@ -271,6 +271,7 @@ gained a `collisions` line and `load` in its last line, in `a-broken-document`, 
 **Fixed:**
 
 - **`applies` refuses a pair that names no axis, no value of its axis, or cannot be read:** an `error:` that names the axes or the values there are, exit 1. `applies tag state=hover,mood=alert` answered as if nothing were selected, with exit 0.
+- **`css <--property> <modifier>` refuses a first word that is no token's custom property, and a second that is no modifier of the document and no axis of the token's vocabulary:** an `error:`, exit 1. `css surface.page extra` answered `surface.page--extra`, with exit 0.
 
 **What it breaks.** A command line with such a word answered with exit 0, and now fails. A saved session with one no longer equals its replay.
 
@@ -278,10 +279,12 @@ gained a `collisions` line and `load` in its last line, in `a-broken-document`, 
 
 - **The core's `applies` takes any selection,** so the command asks `vocabularyAt` first. The rule that an answer is one call holds, because a refusal is no answer. It prints no export line: `— applies` under it would say that the core refuses such a pair, and it does not.
 - **The vocabulary at the component is not all of it.** A part may declare an axis of its own, for the parts nested in it, and the core's `applies` reads it. So the vocabulary is read at the component's tokens too.
+- **An axis stays a word of `css`.** The core names a folded axis's link with `cssLinkName` too, so `css --button-background-color variant` still answers.
 
 **Noticed, not fixed:**
 
 - An axis that only a plain subgroup of the component declares is accepted, though it selects nothing there.
+- `css` knows the names the core gives. A name that an adapter was told to give instead is refused as a property of no token.
 
 ## Open questions
 

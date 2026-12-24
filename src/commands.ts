@@ -7,6 +7,9 @@
  * modes. Three forms read more than one export, and say so in their last line: `system`, which prints the document's
  * plain getters side by side with what `load` said of the map; `check`, which prints `load`'s collisions beside the
  * collection's check; and `value … across`, which calls `resolveValue` once for each mode `getModes` lists.
+ *
+ * Two forms, `applies` and `css <--property> <modifier>`, call an export that takes any word. They ask the core first
+ * whether the document has what the word names (`refuses`), and make their call when it has.
  */
 
 import { isAbsolute, relative } from 'node:path';
@@ -70,6 +73,17 @@ const wrongPair = ({ collection }: Loaded, { path, pairs }: Args) => {
     const values = new Set(vocabularies.flatMap((vocabulary) => (Object.hasOwn(vocabulary, axis) ? Object.keys(vocabulary[axis]) : [])));
     if (!values.has(value)) return `Axis '${axis}' at '${path}' has no value '${value}'. Values: ${listLine([...values])}.`;
   }
+};
+
+/** What is wrong with the words of a link's name: a property of no token, or a word that names no link. */
+const wrongLink = ({ resolver, system, collection }: Loaded, { path, rest: [word] }: Args) => {
+  const tokens = pathsUnder(collection).filter((token) => system.cssPropertyNameOf(token) === path);
+  if (tokens.length === 0) return `No token has the custom property '${path}'. Ask for a token's with css <path>.`;
+  const modifiers = resolver.getModifiers().map((modifier) => modifier.name);
+  // The core names the link of a folded axis as it names a modifier's.
+  const axes = [...new Set(tokens.flatMap((token) => Object.keys(collection.vocabularyAt(token))))];
+  if (![...modifiers, ...axes].includes(word))
+    return `The document has no modifier or axis '${word}'. Modifiers: ${listLine(modifiers)}. Axes: ${listLine(axes)}.`;
 };
 
 /** What one context of a link says: its own value, the base it carries, a fall-through or a hole. */
@@ -368,6 +382,7 @@ export const commands: Command[] = [
         usage: 'css <--property> <modifier>',
         pairs: false,
         export: 'cssLinkName',
+        refuses: wrongLink,
         run: (_, args) => cssLinkName(args.path!, args.rest[0]),
         print: (answer) => [answer],
       },

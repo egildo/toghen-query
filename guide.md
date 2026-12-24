@@ -86,7 +86,7 @@ value button.hover.backgroundColor how theme=dark density=compact
 
 - The **question word** picks the command. There are nine, one for each of the core's questions. `help` lists every form.
 - The **path** goes to the core as typed. A reference path, the form written inside braces in a token file, is enough: the document has one collection, and the core puts its name in front. A lookup path, with the collection, works for `value`, `type` and `refs` only, not for their `how` and `depends` forms: the other forms read the collection's name as the path's first group and find nothing there, so an answer of `(none)` may mean the path was written with its collection. `css <path>` takes either: the core puts the collection in front of a path without it, and refuses a path that names no token.
-- A **form word** after the path picks another way to ask: `across`, `how`, `depends`, `vocabulary`, `axes`, `group`, an attribute name starting `$`, and for `css` a modifier's name.
+- A **form word** after the path picks another way to ask: `across`, `how`, `depends`, `vocabulary`, `axes`, `group`, an attribute name starting `$`, and for `css` a modifier's name, or an axis's: the core names a folded axis's link as it names a modifier's. The property before it must be a token's, as `css <path>` prints it, and the document must have the modifier or the axis. Any other is refused.
 - A **`modifier=context` pair** names a context. It splits at its first `=`: all that follows is the context's name, which the core checks. Where a form takes a mode, the pairs together name it: `theme=dark density=compact`. With `value … how`, they are the input of the late-bound value. With `applies`, an `axis=value` pair is the selection, and a pair whose axis or value the component's vocabulary does not have is refused. A form that reads no pair, `system`, `across`, `depends`, `check` or `css`, refuses one as a usage error. When a modifier or an axis is given twice, the last one counts.
 - A **word the form would not use** is a usage error too: a second word after the path, as in `value button.backgroundColor across foo`, or any word after `system`, `check` or `help`.
 - Words are split at spaces, and quotes do not join them. So a path or a context whose name holds a space cannot be asked for in a query.
@@ -186,7 +186,7 @@ The sessions that exist:
 
 | Session | What it asks |
 |---|---|
-| [where-a-value-comes-from](./sessions/where-a-value-comes-from.session) | The button's background: its value, what it refers to, the chain of what it refers to, its dependencies, its type and its CSS names |
+| [where-a-value-comes-from](./sessions/where-a-value-comes-from.session) | The button's background: its value, what it refers to, the chain of what it refers to, its dependencies, its type and its CSS names, and two links that name nothing |
 | [across-contexts](./sessions/across-contexts.session) | One token in every mode, a combination the sum did not build, and the late-bound answer |
 | [parts](./sessions/parts.session) | What lies under the button, the vocabulary of a group, a path's parts and twins, the button's axes, a group that is a part, and the error for two values of one axis |
 | [applies](./sessions/applies.session) | Which token applies under a selection, and with none, and two pairs that name nothing |

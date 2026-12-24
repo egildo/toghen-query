@@ -24,7 +24,12 @@ Three forms read more than one export. Each says so in its last line.
 - `check` prints the collection's `check` and, beside it, the collisions `load` returned. The core's question set names `load` among the answerers of the `check` question.
 - `value <path> across` calls `resolveValue` once for each mode that `getModes` lists. It prints the rows and compares none. It is the one admitted bend: the core has no export for one token in every mode. A mode the core throws for gets a row with the core's error, and the other rows still print. With `--json`, a row is `[mode, value]`, or `[mode, null, message]` for a mode the core threw for.
 
-One export takes a word that names nothing, and answers as if it were not there: `applies`, for a pair of the selection. So the command first asks the core what the document has, and refuses a word that is not in the list. For `applies` the list is the vocabulary in force at the component (`vocabularyAt`), and at the tokens below it, because a part may declare an axis for the parts nested in it. The refusal is not an answer, so the rule holds: an answer is still one call. It compares a word with the names the core gives, and nothing more.
+Two exports take a word that names nothing. `applies` answers as if a wrong pair of the selection were not there, and `cssLinkName` joins any two strings. So the command first asks the core what the document has, and refuses a word that is not in the list:
+
+- For `applies`, the axes and values of the vocabulary in force at the component (`vocabularyAt`), and at the tokens below it, because a part may declare an axis for the parts nested in it.
+- For `css <--property> <modifier>`, the custom property of every token (`cssPropertyNameOf`), in whichever mode it has a value. Then the document's modifiers (`getModifiers`), and the axes in force at the token (`vocabularyAt`), because `cssLinkName` names a folded axis's link too.
+
+The refusal is not an answer, so the rule holds: an answer is still one call. The check compares a word with the names the core gives, and nothing more.
 
 ### Exit codes
 
