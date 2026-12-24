@@ -354,3 +354,5 @@ Both stand between `uncomputable:` and `collisions:`. Both are notes: `check` ex
 - No test held that a token with no value in the default mode is compared in the modes where it has one. One does now.
 
 **What was measured.** 5,000 random documents, half with `$extends` and types at the roots, in both builds; lib refuses 3,246 of them. On 1,110 without either, `changing-types` against a second reading, which merges the sources and finds the type itself: no difference. On the documents without either, the other lines of `check` and its exit code against 0.4.0: no difference. On every answer, each mode that a listed token passes over is named by another list.
+
+**Found, not fixed here: `check` can throw for a token whose type changes.** Where the default context gives another `$type` than the set beneath it, a dimension in `light` over a colour in the base, every mode resolves, and yet `check` prints `error: Token "ds.surface.fill": value must be a finite number.` and exits 1. The core's `contextsOf` throws: it reads the value of the base by the type of the default mode. 0.4.0 does the same. For such a document answer 16a does not hold until lib is mended.
