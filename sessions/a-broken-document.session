@@ -22,8 +22,10 @@ uncomputable:
   card.padding in low/light: Token "broken.card.padding" (mode "low/light"): '8px 12px' cannot be computed: it is a list of values, not one dimension; leave the token untyped to keep it as written.
   card.padding in high/light: Token "broken.card.padding" (mode "high/light"): '8px 12px' cannot be computed: it is a list of values, not one dimension; leave the token untyped to keep it as written.
   card.padding in low/dark: Token "broken.card.padding" (mode "low/dark"): '8px 12px' cannot be computed: it is a list of values, not one dimension; leave the token untyped to keep it as written.
+mismatched-types: (none)
+changing-types: (none)
 collisions: (none)
-— check, load
+— check, resolveToken, load
 
 # The reference to no token, asked for its value: the core's error names the reference.
 > value card.border

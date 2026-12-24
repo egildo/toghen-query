@@ -65,10 +65,10 @@ It prints the transcript again with the answers the core gives now, always as pl
 | Code | When |
 |---|---|
 | 0 | An answer, or `help`. A prompt, whatever it answered. A session whose replay equals its file. |
-| 1 | An `error:`, the core's or the command's own. A usage error. A word no command has. An `across` with a row the core threw for. A `check` that lists anything but collisions. A session whose replay differs from its file. |
+| 1 | An `error:`, the core's or the command's own. A usage error. A word no command has. An `across` with a row the core threw for. A `check` that lists anything but notes: `mismatched-types`, `changing-types` and `collisions`. A session whose replay differs from its file. |
 | 2 | Nothing could be asked: no document was given, a file could not be read, or the document, the overrides map or the build was refused. |
 
-So `toghen-query --doc ds.resolver.json check` can stop a CI step on its own. Collisions do not fail `check`: `load` reports them as advice, the last source still winning. A step that should stop on them too reads the output for a `collisions:` line with entries beneath it. `--json` exits as the plain text does.
+So `toghen-query --doc ds.resolver.json check` can stop a CI step on its own. Types that differ do not fail `check`: the document is valid, and CSS can write it. Collisions do not either: `load` reports them as advice, the last source still winning. A step that should stop on them too reads the output for a `mismatched-types:`, `changing-types:` or `collisions:` line with entries beneath it. `--json` exits as the plain text does.
 
 A flag the command does not know, a flag without its value, `--doc` with `--tokens`, and a query with `--session` are usage errors. They print an `error:` line and the usage on stderr. Code 2 prints an `error:` line alone, on stderr too.
 
@@ -201,6 +201,7 @@ The sessions that exist:
 | [names-with-spaces](./sessions/names-with-spaces.session) | A group, a token, a modifier and a context whose names hold a space, in double quotes, and a quote that is not closed |
 | [context-named-default](./sessions/context-named-default.session) | A context named `default` that is not its modifier's default one |
 | [extends-root-and-ref](./sessions/extends-root-and-ref.session) | What a group inherits by `$extends`, a group's own token `$root`, and a token and a group given by a `$ref` |
+| [types-that-differ](./sessions/types-that-differ.session) | The document-wide check of a group of another type than the group it extends, and of tokens whose type changes with the theme: notes, on a document with nothing wrong |
 
 ## The commands
 
@@ -223,7 +224,7 @@ The sessions that exist:
 | `parts <group> axes [pairs]` | The axes and values below it, in precedence order | `axesOf` |
 | `parts <group> group [pairs]` | The part the group is | `partAt` |
 | `applies <component> [axis=value …]` | Which token supplies each key under a selection | `applies` |
-| `check` | Holes, non-factorable tokens (a context gives part of their `$extensions`), tokens incomplete in some mode, tokens whose paths give one custom-property name, tokens whose references do not resolve in some mode, tokens whose value cannot be computed in some mode, and the collisions `load` found | `check`, and `load` |
+| `check` | Holes, non-factorable tokens (a context gives part of their `$extensions`), tokens incomplete in some mode, tokens whose paths give one custom-property name, tokens whose references do not resolve in some mode, tokens whose value cannot be computed in some mode, groups of another type than the group they extend, tokens whose type changes between modes, and the collisions `load` found | `check`, `resolveToken` for each token and mode, and `load` |
 | `css <path>` | A token's custom property | `cssPropertyNameOf` |
 | `css <--property> <modifier>` | A chain link's custom property | `cssLinkName` |
 
@@ -248,6 +249,17 @@ uncomputable:
   card.padding in low/light: Token "broken.card.padding" (mode "low/light"): '8px 12px' cannot be computed: …
 ```
 
+It prints two notes on types. `mismatched-types` has a line for each group that states another `$type` than the group it extends. `changing-types` has a line for each token whose type is not the same in every mode, with the modes of each type, and `(none)` for no type. CSS can write such a token, and Figma cannot:
+
+```text
+mismatched-types:
+  small (color) extends button (dimension)
+changing-types:
+  surface.fill: color in regular/light, compact/light; gradient in regular/dark
+```
+
+Only the modes that were built are compared, and a mode in which the token has no value or cannot be read is passed over: the lists above name it. `--json` gives the two as `mismatchedTypes` and `changingTypes`.
+
 It adds the collisions `load` reported: a token path that two sources of one set, or of one modifier context, both give a `$value`. Each line names the path, the set or the `modifier=context`, the files in merge order (the last wins), and `(redundant)` when the values are equal as written:
 
 ```text
@@ -257,4 +269,4 @@ collisions:
 
 Paths of files are printed relative to the folder of the document loaded, or of the first token file. A set copied from another document is named by its file too, as `defects.resolver.json#base`. `--json` keeps the absolute paths `load` returned.
 
-A one-shot `check` exits 1 for `incomplete`, `holes`, `non-factorable`, `same-css-name`, `unresolvable` or `uncomputable` entries, and not for collisions ([Exit codes](#exit-codes)).
+A one-shot `check` exits 1 for `incomplete`, `holes`, `non-factorable`, `same-css-name`, `unresolvable` or `uncomputable` entries, and not for `mismatched-types`, `changing-types` or `collisions` ([Exit codes](#exit-codes)).

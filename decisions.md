@@ -326,3 +326,22 @@ gained a `collisions` line and `load` in its last line, in `a-broken-document`, 
 **What was not measured.** The tests hand the command its words and run no shell. The quoting was tried by hand in zsh only. No document from outside this repository was read.
 
 **Noticed, not fixed:** a path that holds a `=` is read as a pair, quoted or not, so such a token cannot be asked for.
+
+## Ruled: `check` names the types that differ (24 December 2026)
+
+**Status:** built, not released.
+
+**Where it comes from.** Answers 15a and 16a of house's `.reference/plans/workspace/plan-2026-12-24-questions.md`, and the list `mismatchedTypes` that 15a added to the core's `check()` (lib's `decisions.md`, *Types and `$extends`*). This package is released together with that lib: with an older one `check` has no `mismatchedTypes` to read, and fails.
+
+- **15a. `check` prints `mismatched-types:`,** one line per group that states another `$type` than the group it extends: `small (color) extends button (dimension)`.
+- **16a. `check` prints `changing-types:`,** one line per token whose type is not one in every mode, each type with its modes, and `(none)` for no type. With `--json` it is `changingTypes`.
+
+Both stand between `uncomputable:` and `collisions:`. Both are notes: `check` exits 0 for them, also with `--json`.
+
+**How the second is found.** The core has no question for it. `check` asks `resolveToken` for each token in each mode, as `type` does, and compares the type names. Nothing of the resolution is written again here. It is the one place in the package that compares two modes, which the specs said it never does; they name the exception now. If a second consumer asks the same, it is a question for the core.
+
+**Limits.** Only the modes built are compared: with the sum, a type that changes only where two contexts other than the defaults meet is not seen, and `--build product` shows it. A mode the core throws for gives no type, so a token that is one type in light, and cannot be computed as another in dark, is listed as `uncomputable` and not here. That fails the check already.
+
+**What it changes for a reader.** A saved session that holds a `check` lacks the two lines, and its last line reads `check, resolveToken, load`. Record it again. Six of the sessions there were gained this and nothing else.
+
+**What was measured.** The new tests and the new session, `types-that-differ`, failed before the code and pass with it. On one synthetic document of 3,000 tokens in 8 modes, the core's `check()` took 153 ms, and then the whole command, with that `check()` in it, 226 ms, once on a busy machine. No document from outside this repository was read.

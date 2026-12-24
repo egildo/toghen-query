@@ -70,7 +70,7 @@ export function ask(loaded: Loaded, line: string): Answer {
 
 /**
  * The exit code of a one-shot query: 1 when the core threw, the line was not a query it can ask, or the form says the
- * answer is a failure (`check` listing anything); 0 otherwise, `help` included. It reads the kind of answer, nothing more.
+ * answer is a failure (`check` listing anything wrong); 0 otherwise, `help` included. It reads the kind of answer, nothing more.
  */
 export const exitCodeOf = (answer: Answer, line: string): number =>
   answer.kind === 'answer' ? (answer.form?.fails?.(answer.data) ? 1 : 0) : isHelp(line) ? 0 : 1;

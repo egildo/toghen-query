@@ -22,8 +22,10 @@ unresolvable:
   shadow.raised in light: {color.gone} (not-found)
   shadow.raised in dark: {color.gone} (not-found)
 uncomputable: (none)
+mismatched-types: (none)
+changing-types: (none)
 collisions: (none)
-— check, load
+— check, resolveToken, load
 
 # A path that names no token has no custom property: the core says so.
 > css color.missing

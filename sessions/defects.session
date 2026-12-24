@@ -44,6 +44,8 @@ non-factorable: (none)
 same-css-name: (none)
 unresolvable: (none)
 uncomputable: (none)
+mismatched-types: (none)
+changing-types: (none)
 collisions:
   legacy.old in set base: defects.resolver.json, defects.legacy.tokens.json
-— check, load
+— check, resolveToken, load

@@ -11,7 +11,7 @@ npx @toghen/query --doc ds.resolver.json value button.backgroundColor theme=dark
 — resolveValue
 ```
 
-The last line names the export that answered. Give a query on the command line, give none for a prompt, or replay a session: a transcript of queries and answers that is also a test. A one-shot `check` exits 1 when the core finds anything wrong with the tokens, so `toghen-query --doc ds.resolver.json check` can stop a CI step.
+The last line names the export that answered. Give a query on the command line, give none for a prompt, or replay a session: a transcript of queries and answers that is also a test. A one-shot `check` exits 1 when the core finds anything wrong with the tokens, so `toghen-query --doc ds.resolver.json check` can stop a CI step. Types that differ, and collisions, are notes and do not.
 
 ## Documentation
 

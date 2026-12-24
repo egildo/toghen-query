@@ -3,10 +3,10 @@
  * "The questions the core answers").
  *
  * A command has forms, picked by the word after the path (`value <path> across`, `value <path> how`). Each form is
- * one call to one core export, then printing. Nothing in this file walks a value, slices a path or compares two
- * modes. Three forms read more than one export, and say so in their last line: `system`, which prints the document's
- * plain getters side by side with what `load` said of the map; `check`, which prints `load`'s collisions beside the
- * collection's check; and `value … across`, which calls `resolveValue` once for each mode `getModes` lists.
+ * one call to one core export, then printing. Nothing in this file walks a value or slices a path, and only `check`
+ * compares two modes: the types `resolveToken` gives in them. Three forms read more than one export, and say so in their last line: `system`, which prints the document's
+ * plain getters side by side with what `load` said of the map; `check`, which prints `load`'s collisions and the types
+ * that change beside the collection's check; and `value … across`, which calls `resolveValue` once for each mode `getModes` lists.
  *
  * Where a form's call could pass over a word that names nothing, the form asks the core first whether the document has
  * what the word names (`refuses`), and makes its call when it has.
@@ -101,6 +101,22 @@ const wrongLink = ({ resolver, system, collection }: Loaded, { path, rest: [word
   if (!axes.includes(word))
     return `The document has no modifier or axis '${word}'. Modifiers: ${listLine(modifiers)}. Axes: ${listLine(axes)}.`;
 };
+
+/** The tokens whose type, as the core gives it, is not one in every mode: each type with its modes. */
+const changingTypes = ({ system, collection }: Loaded) =>
+  pathsUnder(collection).flatMap((path) => {
+    const types = new Map<string, string[]>();
+    for (const mode of collection.getModes()) {
+      try {
+        // By the lookup path, as in `wrongLink`.
+        const type = system.resolveToken(`${collection.name}.${path}`, mode)?.$type;
+        if (type !== undefined) types.set(type, [...(types.get(type) ?? []), mode]);
+      } catch {
+        // A mode the core throws for gives no type. The core's check lists it, as unresolvable or uncomputable.
+      }
+    }
+    return types.size > 1 ? [{ path, types: [...types].map(([type, modes]) => ({ type, modes })) }] : [];
+  });
 
 /** What one context of a link says: its own value, the base it carries, a fall-through or a hole. */
 const stepLines = (step: any): string[] => {
@@ -347,12 +363,20 @@ export const commands: Command[] = [
       {
         usage: 'check',
         pairs: false,
-        export: 'check, load',
-        run: ({ collection, load }) => ({ ...collection.check(), collisions: load.collisions }),
-        // The core's check lists what is wrong with the tokens; collisions are load's advisory report, and do not fail.
+        export: 'check, resolveToken, load',
+        run: (loaded) => ({
+          ...loaded.collection.check(),
+          changingTypes: changingTypes(loaded),
+          collisions: loaded.load.collisions,
+        }),
+        // These lists say what is wrong with the tokens. The two of types that differ are notes, and collisions are
+        // load's advisory report: none of the three fails.
         fails: ({ incomplete, holes, nonFactorable, sameCssName, unresolvable, uncomputable }) =>
           incomplete.length + holes.length + nonFactorable.length + sameCssName.length + unresolvable.length + uncomputable.length > 0,
-        print: ({ incomplete, holes, nonFactorable, sameCssName, unresolvable, uncomputable, collisions }, { folder }) => [
+        print: (
+          { incomplete, holes, nonFactorable, sameCssName, unresolvable, uncomputable, mismatchedTypes, changingTypes, collisions },
+          { folder },
+        ) => [
           `incomplete: ${incomplete.length ? '' : '(none)'}`.trimEnd(),
           ...incomplete.map((t: any) => `  ${t.path}: no value in ${t.missingModes.join(', ')}`),
           `holes: ${holes.length ? '' : '(none)'}`.trimEnd(),
@@ -374,6 +398,12 @@ export const commands: Command[] = [
           ...unresolvable.map((u: any) => `  ${u.path} in ${u.mode}: ${u.reference} (${u.reason})`),
           `uncomputable: ${uncomputable.length ? '' : '(none)'}`.trimEnd(),
           ...uncomputable.map((u: any) => `  ${u.path} in ${u.mode}: ${messageLines(u.reason).join(' ')}`),
+          `mismatched-types: ${mismatchedTypes.length ? '' : '(none)'}`.trimEnd(),
+          ...mismatchedTypes.map((m: any) => `  ${m.path} (${m.type}) extends ${m.extends} (${m.extendsType})`),
+          `changing-types: ${changingTypes.length ? '' : '(none)'}`.trimEnd(),
+          ...changingTypes.map(
+            (c: any) => `  ${c.path}: ${c.types.map((t: any) => `${t.type || '(none)'} in ${t.modes.join(', ')}`).join('; ')}`,
+          ),
           `collisions: ${collisions.length ? '' : '(none)'}`.trimEnd(),
           // A set copied from another document is named `<file>#<name>`, by the file's absolute path. One of the document's
           // own is named as written, which may start with a slash too.

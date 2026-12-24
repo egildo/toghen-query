@@ -21,7 +21,7 @@ const files = readdirSync(SESSIONS)
 
 describe('the sessions', () => {
   it('there are sessions to replay', () => {
-    assert.ok(files.length >= 14, 'sessions/ holds the fourteen sessions the docs name');
+    assert.ok(files.length >= 15, 'sessions/ holds the fifteen sessions the docs name');
   });
 
   for (const name of files) {
