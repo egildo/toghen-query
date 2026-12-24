@@ -91,7 +91,8 @@ const wrongPair = ({ collection }: Loaded, { path, pairs }: Args) => {
 
 /** What is wrong with the words of a link's name: a property of no token, or a word that names no link. */
 const wrongLink = ({ resolver, system, collection }: Loaded, { path, rest: [word] }: Args) => {
-  const tokens = pathsUnder(collection).filter((token) => system.cssPropertyNameOf(token) === path);
+  // By the lookup path: without its collection, a path whose first group is named like it would lose that group.
+  const tokens = pathsUnder(collection).filter((token) => system.cssPropertyNameOf(`${collection.name}.${token}`) === path);
   if (tokens.length === 0) return `No token has the custom property '${path}'. Ask for a token's with css <path>.`;
   const modifiers = resolver.getModifiers().map((modifier) => modifier.name);
   // The core names the link of a folded axis as it names a modifier's.

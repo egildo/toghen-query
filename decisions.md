@@ -281,6 +281,7 @@ gained a `collisions` line and `load` in its last line, in `a-broken-document`, 
 
 - **The core's `applies` takes any selection,** so the command asks `vocabularyAt` first. The rule that an answer is one call holds, because a refusal is no answer. It prints no export line: `— applies` under it would say that the core refuses such a pair, and it does not.
 - **The vocabulary at the component is not all of it.** A part may declare an axis of its own, for the parts nested in it, and the core's `applies` reads it. So the vocabulary is read at the component's tokens too.
+- **A document may have a group named like itself,** and the core reads such a name at the start of a path as the collection's. So `css` asks for each token's custom property by its lookup path. By the path alone, one such group made every link of the document an error.
 - **An axis stays a word of `css`.** The core names a folded axis's link with `cssLinkName` too, so `css --button-background-color variant` still answers.
 
 **Noticed, not fixed:**
