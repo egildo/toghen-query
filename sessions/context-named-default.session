@@ -1,0 +1,33 @@
+@doc fixtures/context-named-default.resolver.json
+
+# This session asks a synthetic document, fixtures/context-named-default.resolver.json, whose modifier has a context
+# named default that is not its default one.
+> system
+name: named
+version: (none declared)
+modifier contrast: high, default (default high)
+modifiers as declared: contrast
+modifiers in the order they win, the last winning: contrast
+modes: high, default
+default mode: high
+tokens in the default mode: 1
+— name, getDeclaredVersion, getModifiers, getModes, getDefaultMode, getAllPaths, load
+
+# With no pair, the default mode answers.
+> value ink
+{"colorSpace":"srgb","components":[0,0,0],"hex":"#000000"}
+— resolveValue
+
+# The pair names the context called default, and its own value answers.
+> value ink contrast=default
+{"colorSpace":"srgb","components":[0.2,0.2,0.2],"hex":"#333333"}
+— resolveValue
+
+> value ink how contrast=default
+{"colorSpace":"srgb","components":[0.2,0.2,0.2],"hex":"#333333"}
+— valueAt
+
+> value ink across
+high     {"colorSpace":"srgb","components":[0,0,0],"hex":"#000000"}
+default  {"colorSpace":"srgb","components":[0.2,0.2,0.2],"hex":"#333333"}
+— getModes, resolveValue

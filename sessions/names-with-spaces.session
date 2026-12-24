@@ -1,0 +1,57 @@
+@doc fixtures/names-with-spaces.resolver.json
+
+# This session asks a synthetic document, fixtures/names-with-spaces.resolver.json, in which a group, a token, a
+# modifier and a context have a space in their names. Double quotes keep the words of such a name together.
+> value "brand colors.dark blue"
+{"colorSpace":"srgb","components":[0,0,0.4],"hex":"#000066"}
+— resolveValue
+
+# Quotes may stand around a whole pair, or around each side of it.
+> value "brand colors.dark blue" "color scheme=high contrast"
+{"colorSpace":"srgb","components":[0,0,0.2],"hex":"#000033"}
+— resolveValue
+
+> value "brand colors.dark blue" "color scheme"="high contrast"
+{"colorSpace":"srgb","components":[0,0,0.2],"hex":"#000033"}
+— resolveValue
+
+# Beside a second pair, late bound.
+> value button.background how "color scheme=high contrast" density=compact
+{"colorSpace":"srgb","components":[0,0,0.2],"hex":"#000033"}
+— valueAt
+
+# A quoted group, then a form word.
+> paths "brand colors" $description
+The colours of the brand.
+— getGroupAttribute
+
+# An answer prints a name as it is, without quotes.
+> refs button.background
+(whole value) -> spaces.brand colors.dark blue
+— referencesOf
+
+# A custom property holds no space: the core writes a hyphen. The modifier of its link is named as the document names it.
+> css "brand colors.dark blue"
+--brand-colors-dark-blue
+— cssPropertyNameOf
+
+> css --brand-colors-dark-blue "color scheme"
+--brand-colors-dark-blue--color-scheme
+— cssLinkName
+
+# A quoted empty word is the empty path, the root of the document, where a plain space would be no word at all.
+> paths ""
+group  brand colors
+group  button
+— childrenOf
+
+# Without quotes the words fall apart, and the second is a form that value does not have.
+> value brand colors.dark blue
+usage: value <path> [modifier=context …]
+usage: value <path> across
+usage: value <path> how
+usage: value <path> how modifier=context …
+
+# A quote that is not closed is refused before anything is asked.
+> value "brand colors.dark blue
+error: The query has a double quote that is not closed.

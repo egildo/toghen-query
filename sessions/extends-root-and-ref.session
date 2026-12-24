@@ -1,0 +1,99 @@
+@doc fixtures/extends-root-and-ref.resolver.json
+
+# This session asks a synthetic document, fixtures/extends-root-and-ref.resolver.json: button-small extends button,
+# color.brand is a group with a token of its own, and a token and a group are given by a $ref.
+
+# What the small button has: its own height, and what it inherits of the button.
+> paths button-small
+token  button-small.height
+token  button-small.background
+token  button-small.gap
+— childrenOf
+
+# An inherited token is a reference to the one it comes from, so it follows it in every context.
+> refs button-small.gap
+(whole value) -> inherit.button.gap
+— referencesOf
+
+> value button-small.gap across
+regular  {"value":8,"unit":"px"}
+compact  {"value":4,"unit":"px"}
+— getModes, resolveValue
+
+> refs button-small.gap depends
+direct: (none)
+through: density
+— dependsOn
+
+> value button-small.gap how
+button-small.gap
+  $value
+    (no links)
+    base: {button.gap}
+    holes: (none)
+  $type
+    (no links)
+    base: dimension
+    holes: (none)
+  generated: (none)
+  non-factorable: (none)
+— contextsOf
+
+# The height it writes itself.
+> value button-small.height
+{"value":28,"unit":"px"}
+— resolveValue
+
+# A group's own token is $root, the last segment of its path.
+> paths color.brand
+token  color.brand.$root
+token  color.brand.soft
+— childrenOf
+
+> value color.brand.$root
+{"colorSpace":"srgb","components":[0,0.4,0.8],"hex":"#0066cc"}
+— resolveValue
+
+> css color.brand.$root
+--color-brand
+— cssPropertyNameOf
+
+# The link of that name: its token is found by the property, as any other.
+> css --color-brand density
+--color-brand--density
+— cssLinkName
+
+# After a space it would be an attribute of the group. $root is a token, and the core says so.
+> paths color.brand $root
+error: Invalid group attribute '$root'. Attributes must start with '$', and $root is a token.
+— getGroupAttribute
+
+# The group's name alone is no token.
+> value color.brand
+error: Token 'color.brand' not found in collection 'inherit' for mode 'regular'.
+— resolveValue
+
+# A token given by a $ref, and a group given by one.
+> refs color.accent
+(whole value) -> inherit.color.brand.$root
+— referencesOf
+
+> paths link
+token  link.$root
+token  link.soft
+— childrenOf
+
+> value link.$root
+{"colorSpace":"srgb","components":[0,0.4,0.8],"hex":"#0066cc"}
+— resolveValue
+
+# The core's check has nothing to say of any of it.
+> check
+incomplete: (none)
+holes: (none)
+non-factorable: (none)
+same-css-name: (none)
+unresolvable: (none)
+uncomputable: (none)
+collisions: (none)
+— check, load

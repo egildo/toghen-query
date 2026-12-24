@@ -21,6 +21,7 @@ unresolvable:
   loop.b in dark: {loop.b} (circular)
   shadow.raised in light: {color.gone} (not-found)
   shadow.raised in dark: {color.gone} (not-found)
+uncomputable: (none)
 collisions: (none)
 — check, load
 

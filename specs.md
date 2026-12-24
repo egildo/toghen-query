@@ -41,7 +41,7 @@ The refusal is not an answer, so the rule holds: an answer is still one call. Th
 The [guide](./guide.md#exit-codes) lists the codes. These are the rules behind them.
 
 - **0 and 1 say whether the question was answered.** 1 is for a query the core threw for, a word the command refuses, a usage error, and a word that is no command. `help` is answered as a usage and exits 0.
-- **An answer can be a failure.** A form says so, and two do. `check` fails when the collection's `check` lists any `incomplete`, `holes`, `nonFactorable`, `sameCssName` or `unresolvable` entry. `value … across` fails when the core threw for any mode, as a query the core threw for does. Collisions do not fail `check`, because `load` reports them as advice, the last source still winning ([lib's reference](https://codeberg.org/Toghen/lib/src/branch/main/reference.md#loadentry-options-promiseloadresult)).
+- **An answer can be a failure.** A form says so, and two do. `check` fails when the collection's `check` lists any `incomplete`, `holes`, `nonFactorable`, `sameCssName`, `unresolvable` or `uncomputable` entry. `value … across` fails when the core threw for any mode, as a query the core threw for does. Collisions do not fail `check`, because `load` reports them as advice, the last source still winning ([lib's reference](https://codeberg.org/Toghen/lib/src/branch/main/reference.md#loadentry-options-promiseloadresult)).
 - **What would not be read is refused.** A session would not ask a query given with `--session`, and only one of `--doc` and `--tokens` is read. Both are usage errors, as a flag the command does not know is.
 - **2 says that nothing could be asked.** No document was given, or a load threw. The line that says why is the core's, or, for the overrides map and the build, this package's. For token files that share no folder, only the advice that ends it is this package's ([Loading](#loading)). No usage follows it, since the arguments were read.
 - **The prompt exits 0, whatever it answered.** A session exits by whether its replay equals the file.
@@ -52,6 +52,8 @@ The command sets `process.exitCode` and never calls `process.exit`, which drops 
 The exit codes compute no semantics. The code reads the kind of answer `ask` already sorts every answer into, and, for `check`, whether the lists the core calls "what is wrong with the collection's tokens" are empty, and, for `across`, whether the core threw for a row. A session holds no exit code, so the codes are held by `test/ways-in.test.ts`, which runs the command as a process.
 
 The query's words are those from the first word that is not a flag on, except the command's own flags, which may follow the query. So a custom property, which starts `--`, is a word of a `css` query. A `name=value` pair, in a query or in `--build`, splits at its first `=`, and the core is handed the rest as written. Splitting the command line is parsing, as splitting the query line is.
+
+The query line is split at the spaces outside double quotes, and the quotes are taken off, so a name that holds a space is one word. A quote left open is refused before a command is looked for, with exit 1. There is no escape: a name that holds a double quote cannot be asked for. The shell takes its own quotes off, so the command puts them back around a word that holds a space, or is empty, and has no quote in it. The first word is left as it came: no command holds a space, so a first word with one is a query line, or the start of one.
 
 A path goes to the core as typed. The core's one-collection shorthand reads a path without its collection, so the package adds nothing to a path.
 
@@ -123,6 +125,7 @@ The table leaves out two kinds of line: in `system`, the answer of one plain get
 | `overridden`, one line per read | each entry of `load(…).reads` whose `overridden` is true: its `ref`, `holder` and `location` |
 | `same-css-name`, one line per name | each entry of `check().sameCssName`: its `name` and its `paths`, in document order |
 | `unresolvable`, one line per token and mode | each entry of `check().unresolvable`: its `path`, its `mode`, the `reference` that failed and the `reason`, in the core's order |
+| `uncomputable`, one line per token and mode | each entry of `check().uncomputable`: its `path`, its `mode` and the `reason`, the core's error, in the core's order |
 | `collisions`, one line per collision | each entry of `load(…).collisions`: its `path`, its `set` or `modifier` and `context`, its `files`, and `redundant`. The core names a set copied from another document `<file>#<name>`, and the file is written relative, as the `files` are. A set of the document's own is written as it is named |
 
 The lines about the map are printed only when one was given, which is when `load` returns `overrides`.
@@ -147,13 +150,16 @@ A session is the spec, and its answers are the golden files.
 - `test/sessions.test.ts` replays every file under `sessions/` against the running example, or the documents its source lines name, and compares exactly. `UPDATE_SESSIONS=1` rewrites the answers in place, as the core's example test does with `UPDATE_EXAMPLE=1`.
 - The `applies` session holds the token that applies under a selection, as the core rules it, and the refusal of a pair that names no value or no axis.
 - The `defects` session asks the three behaviours the core review called defects, and holds the answers the core gives since the fixes. The synthetic document it asks is in `sessions/fixtures/`.
-- The `a-broken-document` session asks a synthetic document with a reference to no token, a composite overridden in part and a token one context alone defines: the document-wide check, which lists the dangling reference in each mode, the error of that reference, and the token one context defines, across every mode, with the core's error on the rows it throws for.
+- The `a-broken-document` session asks a synthetic document with a reference to no token, extensions overridden in part, a token one context alone defines and a dimension that refers to a text no dimension can hold: the document-wide check, which lists the dangling reference and the value that cannot be computed in each mode, the errors of the two, and the token one context defines, across every mode, with the core's error on the rows it throws for.
 - The `defects` session's fixture also has a token two sources of one set give a `$value`, so its `check` shows a collision.
 - The `same-css-name` session asks a synthetic document with two dimension tokens, `space.a.b` and `space.a-b`, whose paths give one custom-property name: its `check` lists the name and both paths.
 - The `references-to-nothing` session asks a synthetic document whose only faults are references that do not resolve: a colour, a shadow's colour, a loop of two tokens, and an accent broken in the dark context only. Its `check` lists each in every mode it fails in, and `css` refuses a path that names no token.
 - The `copied-set` session asks a synthetic overlay that copies the set of the `defects` fixture holding that collision: its `check` names the set by its file, relative to the overlay's folder.
 - The `strings` session asks a synthetic document whose descriptions hold a paragraph break, a line break, a first `#` or `>`, and nothing at all: each is printed as JSON, so the session still reads back.
 - The `overlay-and-map` session asks the running example three ways: the base, the overlay `ds.warm.resolver.json`, and the base read with `warm.overrides.json`. It is the one session that changes its source mid-way.
+- The `names-with-spaces` session asks a synthetic document in which a group, a token, a modifier and a context have a space in their names, and holds the refusal of a quote that is not closed.
+- The `context-named-default` session asks a synthetic document whose modifier `contrast` has the contexts `high`, the default one, and `default`: `contrast=default` answers with that context's own value.
+- The `extends-root-and-ref` session asks a synthetic document in which a group extends another, a group holds a `$root`, and a token and a group are given by a `$ref`. It holds that an inherited token is a reference to the one it comes from, and that `$root` after a space is refused as an attribute.
 
 The running example is in [lib's `example/` folder](https://codeberg.org/Toghen/lib/src/branch/main/example/). The core cannot depend on this package, so the core keeps its own unit tests and its own example test.
 
