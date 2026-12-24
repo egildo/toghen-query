@@ -40,6 +40,7 @@ function argsOf(args: string[]) {
       .map((t) => t.index),
   );
   const { values } = parseArgs({ args: args.filter((_, i) => !words.has(i)), options: OPTIONS });
+  if (values.doc !== undefined && values.tokens) throw new Error('Give --doc or --tokens, not both: only one of them is read.');
   if (values.session && words.size) throw new Error('Give a query or --session <file>, not both: a session asks only its own queries.');
   return { values, positionals: args.filter((_, i) => words.has(i)) };
 }
@@ -81,22 +82,36 @@ async function main(): Promise<number> {
 
 async function prompt(print: (line: string) => unknown): Promise<void> {
   const rl = createInterface({ input: process.stdin, output: process.stdout });
+  // It closes at the end of its input, before a last line without a newline is answered. A closed one cannot prompt.
+  let open = true;
+  rl.once('close', () => {
+    open = false;
+  });
+  process.stdout.once('error', () => rl.close());
   rl.setPrompt(process.stdin.isTTY ? 'query> ' : '');
   rl.prompt();
   for await (const line of rl) {
     const query = line.trim();
     if (query === 'exit' || query === 'quit') break;
     if (query && !query.startsWith('#')) print(query);
-    rl.prompt();
+    if (open) rl.prompt();
   }
   rl.close();
 }
 
+// A reader that closes early (`… | head`) has all it wants: the rest is dropped, and the exit code stays the answer's.
+process.stdout.on('error', (error: NodeJS.ErrnoException) => {
+  if (error.code !== 'EPIPE') throw error;
+});
+
+// The code is set, not exited with: `process.exit` drops what a pipe has not taken yet, and a long answer arrives cut.
 main().then(
-  (code) => process.exit(code),
+  (code) => {
+    process.exitCode = code;
+  },
   // What reaches here is a load that threw, or no source given, never a usage error: the arguments were read, so no usage.
   (error) => {
     console.error(`error: ${error instanceof Error ? error.message : error}`);
-    process.exit(2);
+    process.exitCode = 2;
   },
 );

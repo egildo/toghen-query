@@ -9,7 +9,7 @@
  * collection's check; and `value … across`, which calls `resolveValue` once for each mode `getModes` lists.
  */
 
-import { relative } from 'node:path';
+import { isAbsolute, relative } from 'node:path';
 import { cssLinkName } from '@toghen/lib';
 import type { Loaded } from './load.js';
 import { pairsOf } from './load.js';
@@ -45,8 +45,8 @@ export interface Command {
   word: string;
   /** The questions of section 5 of the core review it absorbs. */
   questions: number[];
-  /** The command asks about a path, so a line without one is a usage error. */
-  path?: true;
+  /** True: the command asks about a path, so a line without one is a usage error. False: it reads none, so a line with one is. */
+  path?: boolean;
   forms: Form[];
 }
 
@@ -65,6 +65,7 @@ export const commands: Command[] = [
   {
     word: 'system',
     questions: [1, 2, 3, 21, 22, 23],
+    path: false,
     forms: [
       {
         usage: 'system',
@@ -288,6 +289,7 @@ export const commands: Command[] = [
   {
     word: 'check',
     questions: [29],
+    path: false,
     forms: [
       {
         usage: 'check',
@@ -318,9 +320,11 @@ export const commands: Command[] = [
           `unresolvable: ${unresolvable.length ? '' : '(none)'}`.trimEnd(),
           ...unresolvable.map((u: any) => `  ${u.path} in ${u.mode}: ${u.reference} (${u.reason})`),
           `collisions: ${collisions.length ? '' : '(none)'}`.trimEnd(),
+          // A set copied from another document is named `<file>#<name>`, by the file's absolute path. One of the document's
+          // own is named as written, which may start with a slash too.
           ...collisions.map(
             (c: any) =>
-              `  ${c.path} in ${c.set === undefined ? `${c.modifier}=${c.context}` : `set ${c.set}`}: ` +
+              `  ${c.path} in ${c.set === undefined ? `${c.modifier}=${c.context}` : `set ${isAbsolute(c.set) && c.set.includes('#') ? relative(folder, c.set) : c.set}`}: ` +
               `${c.files.map((f: string) => relative(folder, f)).join(', ')}${c.redundant ? ' (redundant)' : ''}`,
           ),
         ],

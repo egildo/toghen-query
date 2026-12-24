@@ -1,0 +1,35 @@
+{
+  "version": "2025-11-01",
+  "name": "overlay",
+  "description": "A synthetic overlay on defects.resolver.json: it copies that document's set base, in which two sources give one token a value, and adds a set of its own.",
+  "sets": {
+    "own": {
+      "sources": [
+        {
+          "surface": {
+            "page": {
+              "$type": "color",
+              "$value": {
+                "colorSpace": "srgb",
+                "components": [
+                  0.98,
+                  0.96,
+                  0.94
+                ],
+                "hex": "#faf5f0"
+              }
+            }
+          }
+        }
+      ]
+    }
+  },
+  "resolutionOrder": [
+    {
+      "$ref": "defects.resolver.json#/sets/base"
+    },
+    {
+      "$ref": "#/sets/own"
+    }
+  ]
+}

@@ -18,6 +18,9 @@ export function parseQuery(line: string): { word: string; args: Args } {
 export const helpLines = (): string[] =>
   table(commands.flatMap((c) => c.forms.map((f) => [f.usage, `questions ${c.questions.join(', ')}`, f.export])));
 
+/** `help` alone. A word after it is a usage error, as it is after `system`. */
+const isHelp = (line: string) => line.trim() === 'help';
+
 export interface Answer {
   command?: Command;
   form?: Form;
@@ -30,12 +33,15 @@ export interface Answer {
 
 export function ask(loaded: Loaded, line: string): Answer {
   const { word, args } = parseQuery(line);
-  if (word === 'help') return { lines: helpLines(), kind: 'usage' };
+  if (word === 'help') return { lines: isHelp(line) ? helpLines() : ['usage: help'], kind: 'usage' };
   const command = commands.find((c) => c.word === word);
   if (!command) return { lines: [`unknown command '${word}'. Try help.`], kind: 'unknown' };
   const form = formOf(command, args);
   const usage = command.forms.map((f) => `usage: ${f.usage}`);
-  if (!form || (command.path && args.path === undefined) || (form.pairs === false && args.pairs.length > 0)) {
+  // Words the call would not use, which would otherwise be dropped in silence. No form reads two words after the path.
+  const unused =
+    args.rest.length > 1 || (command.path === false && args.path !== undefined) || (form?.pairs === false && args.pairs.length > 0);
+  if (!form || (command.path && args.path === undefined) || unused) {
     return { command, lines: usage, kind: 'usage' };
   }
   try {
@@ -51,13 +57,7 @@ export function ask(loaded: Loaded, line: string): Answer {
  * answer is a failure (`check` listing anything); 0 otherwise, `help` included. It reads the kind of answer, nothing more.
  */
 export const exitCodeOf = (answer: Answer, line: string): number =>
-  answer.kind === 'answer'
-    ? answer.form?.fails?.(answer.data)
-      ? 1
-      : 0
-    : answer.kind === 'usage' && parseQuery(line).word === 'help'
-      ? 0
-      : 1;
+  answer.kind === 'answer' ? (answer.form?.fails?.(answer.data) ? 1 : 0) : isHelp(line) ? 0 : 1;
 
 /** An answer as the lines a session or a terminal shows: the answer, then the export that gave it. */
 export function render(answer: Answer, json: boolean): string[] {

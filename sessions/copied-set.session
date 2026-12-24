@@ -1,0 +1,16 @@
+@doc fixtures/overlay.resolver.json
+
+# This session asks a synthetic document, fixtures/overlay.resolver.json: an overlay that copies the set base of
+# fixtures/defects.resolver.json, in which two sources give legacy.old a value.
+
+# The core names a copied set by its file and its name. check prints that file as it prints the others, relative to the
+# folder of the document asked, so the answer is the same on every machine.
+> check
+incomplete: (none)
+holes: (none)
+non-factorable: (none)
+same-css-name: (none)
+unresolvable: (none)
+collisions:
+  legacy.old in set defects.resolver.json#base: defects.resolver.json, defects.legacy.tokens.json
+— check, load

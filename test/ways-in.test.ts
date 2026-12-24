@@ -2,10 +2,13 @@
  * The three ways in, and the two ways to load, run as a person runs them: the command, as a process.
  */
 
-import { describe, it } from 'node:test';
+import { describe, it, type TestContext } from 'node:test';
 import assert from 'node:assert/strict';
-import { spawnSync } from 'node:child_process';
-import { dirname } from 'node:path';
+import { spawn, spawnSync } from 'node:child_process';
+import { once } from 'node:events';
+import { mkdtempSync, rmSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 const MAIN = fileURLToPath(new URL('../src/main.ts', import.meta.url));
@@ -14,6 +17,14 @@ const SESSIONS = fileURLToPath(new URL('../sessions/', import.meta.url));
 
 const run = (args: string[], input?: string) =>
   spawnSync(process.execPath, ['--import', 'tsx/esm', MAIN, ...args], { encoding: 'utf8', input });
+
+/** A file for one test, in a folder of its own that goes when the test ends. */
+const fileFor = (t: TestContext, name: string, text: string): string => {
+  const folder = mkdtempSync(join(tmpdir(), 'toghen-query-'));
+  t.after(() => rmSync(folder, { recursive: true }));
+  writeFileSync(join(folder, name), text);
+  return join(folder, name);
+};
 
 describe('the ways in', () => {
   it('one-shot: a query on the command line', () => {
@@ -61,6 +72,46 @@ describe('the ways in', () => {
     assert.equal(stdout, 'color\n— resolveToken\ntypography\n— resolveToken\n');
   });
 
+  it('the prompt: exit ends it while its input stays open', { timeout: 20_000 }, async (t) => {
+    const prompt = spawn(process.execPath, ['--import', 'tsx/esm', MAIN, '--doc', `${EXAMPLE}ds.resolver.json`]);
+    t.after(() => prompt.kill());
+    prompt.stdin.write('exit\n');
+    assert.deepEqual(await once(prompt, 'exit'), [0, null]);
+  });
+
+  it('the prompt: a last line without a newline is answered, and ends it as any other', () => {
+    const { stdout, stderr, status } = run(['--doc', `${EXAMPLE}ds.resolver.json`], 'type button.backgroundColor');
+    assert.equal(stdout, 'color\n— resolveToken\n');
+    assert.equal(stderr, '');
+    assert.equal(status, 0);
+  });
+
+  it('a reader that closes early ends it in silence, with the exit code it would have had', { timeout: 60_000 }, async (t) => {
+    const untrue = fileFor(t, 'untrue.session', '> type button.backgroundColor\nnot this\n');
+    for (const [args, code] of [
+      [['--session', `${SESSIONS}parts.session`], 0],
+      [['--session', untrue], 1],
+      [['--doc', `${EXAMPLE}ds.resolver.json`], 0],
+    ] as [string[], number][]) {
+      const child = spawn(process.execPath, ['--import', 'tsx/esm', MAIN, ...args]);
+      t.after(() => child.kill());
+      child.stdout.destroy();
+      let trace = '';
+      child.stderr.on('data', (chunk) => (trace += chunk));
+      child.stdin.write('help\n');
+      assert.deepEqual([...(await once(child, 'close')), trace], [code, null, ''], args.join(' '));
+    }
+  });
+
+  it('an answer larger than a pipe holds arrives whole, and keeps its exit code', (t) => {
+    const broken = Array.from({ length: 1500 }, (_, i) => [`ink-${i}`, { $value: '{color.absent}' }]);
+    const tokens = JSON.stringify({ color: { $type: 'color', ...Object.fromEntries(broken) } });
+    const { stdout, status } = run(['--tokens', fileFor(t, 'big.tokens.json', tokens), '--json', 'check']);
+    assert.ok(stdout.length > 65_536, `${stdout.length} characters arrived`);
+    assert.equal(JSON.parse(stdout).answer.unresolvable.length, 1500);
+    assert.equal(status, 1);
+  });
+
   it('a session: replayed, and exit code 0 when it is true', () => {
     const { status } = run(['--session', `${SESSIONS}parts.session`]);
     assert.equal(status, 0);
@@ -99,6 +150,17 @@ describe('the ways in', () => {
       'surface.accent',
     ]);
     assert.equal(stdout, '{"colorSpace":"srgb","components":[0.902,0.4,0.102],"hex":"#e6661a"}\n— resolveValue\n');
+  });
+
+  it("check: a set of the document's own that starts with a slash keeps its name, and one copied is named by its file", (t) => {
+    const ink = (red: number) => ({ ink: { $type: 'color', $value: { colorSpace: 'srgb', components: [red, 0, 0] } } });
+    const own = { version: '2025-11-01', name: 'own', sets: { '/brand': { sources: [ink(0), ink(1)] } } };
+    const file = fileFor(t, 'own.resolver.json', JSON.stringify({ ...own, resolutionOrder: [{ $ref: '#/sets/~1brand' }] }));
+    assert.match(run(['--doc', file, 'check']).stdout, /^ {2}ink in set \/brand: own\.resolver\.json, own\.resolver\.json$/m);
+    const overlay = join(dirname(file), 'overlay.resolver.json');
+    const order = [{ $ref: 'own.resolver.json#/sets/~1brand' }];
+    writeFileSync(overlay, JSON.stringify({ version: '2025-11-01', name: 'overlay', resolutionOrder: order }));
+    assert.match(run(['--doc', overlay, 'check']).stdout, /^ {2}ink in set own\.resolver\.json#\/brand: /m);
   });
 
   it('no document: says what to give, exit code 2', () => {
@@ -192,6 +254,47 @@ describe('the exit code of a one-shot query', () => {
     assert.match(stderr, /^error: .*--session.*\nusage: toghen-query /);
   });
 
+  it('1 for --doc with --tokens, one of which would not be read', () => {
+    const { stdout, stderr, status } = run([...doc, '--tokens', `${EXAMPLE}roles.tokens.json`, 'type', 'surface.accent']);
+    assert.equal(status, 1);
+    assert.equal(stdout, '');
+    assert.match(stderr, /^error: .*--doc.*--tokens.*\nusage: toghen-query /);
+  });
+
+  it('1 for a word no form reads, and for a path where the command asks about none', () => {
+    for (const [query, usage] of [
+      ['value button.backgroundColor across foo', 'value <path> [modifier=context …]'],
+      ['type button.backgroundColor foo', 'type <path> [modifier=context …]'],
+      ['paths button $description foo', 'paths [group] [modifier=context …]'],
+      ['css --surface-raised theme foo', 'css <path>'],
+      ['system foo', 'system'],
+      ['check foo', 'check'],
+      ['help foo', 'help'],
+      ['help theme=dark', 'help'],
+    ]) {
+      const { stdout, status } = run([...doc, ...query.split(' ')]);
+      assert.ok(stdout.startsWith(`usage: ${usage}\n`), `${query}: ${stdout}`);
+      assert.equal(status, 1);
+    }
+    for (const query of ['paths', 'paths button', 'paths button $description', 'system']) {
+      assert.equal(run([...doc, ...query.split(' ')]).status, 0, query);
+    }
+  });
+
+  it('2 for a --build that is no build, whether or not the document has modifiers', (t) => {
+    const plain = ['--tokens', `${EXAMPLE}roles.tokens.json`];
+    for (const build of ['prodcut', 'theme', '=dark', 'theme=dark,', '']) {
+      for (const source of [doc, plain]) {
+        const { stdout, stderr, status } = run([...source, '--build', build, 'type', 'surface.accent']);
+        assert.equal(stdout, '');
+        assert.equal(stderr, `error: The build (--build, or @build in a session) is sum, product or modifier=context,…, not "${build}".\n`);
+        assert.equal(status, 2);
+      }
+    }
+    assert.equal(run(['--session', fileFor(t, 'build.session', '@build prodcut\n\n> system\n')]).status, 2);
+    assert.equal(run([...doc, '--build', 'theme=dark,density=compact', 'type', 'surface.accent']).status, 0);
+  });
+
   it('0 for help, which is answered as a usage and is not one', () => {
     const { stdout, status } = run([...doc, 'help']);
     assert.match(stdout, /^value <path>/m);
@@ -205,6 +308,39 @@ describe('the exit code of a one-shot query', () => {
     assert.doesNotMatch(stderr, /, open '/);
     // The arguments were right: the usage would point at them.
     assert.doesNotMatch(stderr, /usage:/);
+  });
+
+  it('2 for token files that share no folder but the root, saying what the command can do about it', (t) => {
+    const session = fileFor(t, 'apart.session', '@tokens /one/a.tokens.json /two/b.tokens.json\n\n> system\n');
+    for (const args of [
+      ['--tokens', '/one/a.tokens.json', '--tokens', '/two/b.tokens.json', 'system'],
+      ['--session', session],
+    ]) {
+      const { stdout, stderr, status } = run(args);
+      assert.equal(stdout, '');
+      assert.equal(
+        stderr,
+        'error: the token files "/one/a.tokens.json", "/two/b.tokens.json" share no folder to take a name from; put them under one folder, or name them in a resolver document.\n',
+      );
+      assert.equal(status, 2);
+    }
+  });
+
+  it('2 for an overrides map that is missing, is not JSON or is not an object, named in the words the core uses for a document', (t) => {
+    const missing = `${SESSIONS}fixtures/missing.overrides.json`;
+    const refused = (map: string) => {
+      const { stdout, stderr, status } = run([...doc, '--overrides', map, 'system']);
+      assert.equal(stdout, '');
+      assert.equal(status, 2);
+      return stderr;
+    };
+    assert.equal(refused(missing), `error: the overrides map "${missing}" could not be read. ENOENT: no such file or directory\n`);
+    const words = fileFor(t, 'words.overrides.json', 'roles.tokens.json');
+    assert.ok(refused(words).startsWith(`error: the overrides map "${words}" is not JSON. `));
+    for (const text of ['null', '["roles.tokens.json"]', '"roles.tokens.json"', '3']) {
+      const map = fileFor(t, 'map.overrides.json', text);
+      assert.equal(refused(map), `error: the overrides map "${map}" is not an object.\n`);
+    }
   });
 
   it('0 for the prompt, whatever it answered', () => {

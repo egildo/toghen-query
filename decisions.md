@@ -229,7 +229,41 @@ gained a `collisions` line and `load` in its last line, in `a-broken-document`, 
 
 **Fixed:** a `--doc` that does not load printed the usage after lib's line, though the arguments were right. The last handler appended the usage to all it caught, and usage errors never reach it: `main` prints them with the usage, exit 1. What reaches it is a load that threw, or no source given, which names `--doc` already. Both now print `error: <message>` alone, and still exit 2. The specs say so.
 
+## Fixed: what the review of 23 December 2026 found (23 December 2026)
+
+**Status:** done, in 0.3.0. Every existing session's answers are byte-identical.
+
+**Where it comes from.** A review of every package on 23 December 2026. What no written rule settles waits in house's `.reference/plans/workspace/plan-2026-12-23-rulings.md`.
+
+**Fixed:**
+
+- **A long answer through a pipe arrives whole.** On macOS a write to a pipe is not finished when `process.exit` ends the process, so an answer over 64 KB was cut at 65,536 bytes and its JSON did not parse. The command sets `process.exitCode` instead. The exit codes are the same.
+- **A reader that closes early ends the run in silence.** A session or a prompt read by `head` printed Node's `EPIPE` trace and exited 1. What the reader did not take is now dropped, the exit code stays the answer's, and a prompt ends. A write that fails for another reason is not silenced. It ends the command with exit 1, where a one-shot answer used to be lost with exit 0.
+- **A prompt answers a last line without a newline, and exits 0.** It answered, then failed with `readline was closed` and exited 2. Node closes the interface at the end of the input, before that line is handled, and a closed interface cannot prompt.
+- **An overrides map that does not load is named.** The package reads the map itself, so the core never names its file, and a missing map printed Node's reason alone. A map that cannot be read, is not JSON or is not an object is refused by its name, in the core's words. A map that held a string or a number used to be accepted in silence. Its keys and values are still the core's to check.
+- **Token files that share no folder but the root are refused with advice a user can follow.** The message ended with the core's `give options.name.`, which is for its caller and which the command does not have. It now ends with `put them under one folder, or name them in a resolver document.`
+- **Arguments that would not be used are refused.**
+  - `--doc` with `--tokens`: a usage error, exit 1.
+  - A second word after the path, and any word after `system`, `check` or `help`: a usage error, exit 1. This closes *Extra words after a form word are dropped*, noticed on 23 November 2026.
+  - A build that is not `sum`, `product` or `modifier=context,…`: exit 2, before the document is read.
+- **`check` prints the file of a copied set relative,** as it prints a collision's files. The core names such a set `<file>#<name>` by an absolute path, so a session over an overlay differed by machine. The core's name is unchanged, because it identifies the set. A set of the document's own may have a name that starts with a slash, and is printed as written: a copied set is told by the slash and the `#` together.
+
+**What it breaks.** A command line with an argument that would not be used answered with exit 0, and now fails. A saved session with such a word in a query no longer equals its replay. Neither does one that holds the absolute path of a copied set.
+
+**What the build found:**
+
+- **The build is checked where the document is loaded,** not with the flags, because a session's `@build` had the same fault. So it exits 2, as a load that throws does, and not 1. The core read no input for a document without modifiers, which is why a misspelt `product` was answered. From 0.3.0 lib refuses such an input too, as a faulty modifier. The check stays here, because it names the build and its three forms.
+- **A rule on extra words alone would have missed `system foo`:** `foo` is read as the path, which `system` and `check` never use. A command now says that it reads no path, as a form says that it reads no pair.
+- **The handler for a closed reader is on `process.stdout`,** not in the session's print, because the prompt had the same fault. The prompt also closes itself then: with the error only ignored, an endless input would keep it running.
+- **A new session, `copied-set`,** asks an overlay on the `defects` fixture. The `defects` session was not extended, because its opening speaks of its last answer.
+
+**Noticed, not fixed:**
+
+- `--build theme=dark,theme=light` keeps the last pair, as a repeated pair in a query does.
+- A set of the document's own whose name starts with a slash and also holds a `#` is taken for a copied one, so `check` prints its name as a path.
+
 ## Open questions
 
 - **Closed:** [a source may change mid-session](#built-a-map-a-source-mid-session-and-what-system-and-check-now-print-21-october-2026). Whether a session may carry more than one document. Today a session asks one, named in its header. A question that compares two documents would need two.
 - Whether `--json` should print a session. Today a session is plain text only.
+- How a query asks for a name that holds a space, such as `brand colors.dark blue`. Today it cannot: words are split at spaces.

@@ -3,8 +3,8 @@
 
 # This session asks a synthetic document, fixtures/defects.resolver.json: a theme that declares dark before light,
 # and a group with $deprecated set to false. Each answer here was a defect the core review found. The core now gives
-# the answer the review asked for, and the history of this file holds the diff that proves it. The last answer is
-# not a defect: the document also has a token that two sources of one set both give a value.
+# the answer the review asked for. The last answer is not a defect: the document also has a token that two sources of
+# one set both give a value.
 
 # Core review section 4, item 1. The product build's default mode is the combination of the declared defaults,
 # light here, not the first combination built.
