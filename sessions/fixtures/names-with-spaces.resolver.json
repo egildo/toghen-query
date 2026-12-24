@@ -1,0 +1,96 @@
+{
+  "version": "2025-11-01",
+  "name": "spaces",
+  "description": "A synthetic document whose names hold a space: a group, a token, a modifier and one of its contexts.",
+  "sets": {
+    "base": {
+      "sources": [
+        {
+          "brand colors": {
+            "$description": "The colours of the brand.",
+            "dark blue": {
+              "$type": "color",
+              "$value": {
+                "colorSpace": "srgb",
+                "components": [
+                  0,
+                  0,
+                  0.4
+                ],
+                "hex": "#000066"
+              }
+            }
+          },
+          "button": {
+            "background": {
+              "$type": "color",
+              "$value": "{brand colors.dark blue}"
+            },
+            "gap": {
+              "$type": "dimension",
+              "$value": {
+                "value": 4,
+                "unit": "px"
+              }
+            }
+          }
+        }
+      ]
+    }
+  },
+  "modifiers": {
+    "color scheme": {
+      "default": "normal",
+      "contexts": {
+        "normal": [],
+        "high contrast": [
+          {
+            "brand colors": {
+              "dark blue": {
+                "$value": {
+                  "colorSpace": "srgb",
+                  "components": [
+                    0,
+                    0,
+                    0.2
+                  ],
+                  "hex": "#000033"
+                }
+              }
+            }
+          }
+        ]
+      }
+    },
+    "density": {
+      "default": "regular",
+      "contexts": {
+        "regular": [],
+        "compact": [
+          {
+            "button": {
+              "gap": {
+                "$type": "dimension",
+                "$value": {
+                  "value": 2,
+                  "unit": "px"
+                }
+              }
+            }
+          }
+        ]
+      }
+    }
+  },
+  "resolutionOrder": [
+    {
+      "$ref": "#/sets/base"
+    },
+    {
+      "$ref": "#/modifiers/color scheme"
+    },
+    {
+      "$ref": "#/modifiers/density"
+    }
+  ]
+}

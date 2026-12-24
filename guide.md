@@ -85,11 +85,12 @@ value button.hover.backgroundColor how theme=dark density=compact
 ```
 
 - The **question word** picks the command. There are nine, one for each of the core's questions. `help` lists every form.
-- The **path** goes to the core as typed. A reference path, the form written inside braces in a token file, is enough: the document has one collection, and the core puts its name in front. A lookup path, with the collection, works for `value`, `type` and `refs` only, not for their `how` and `depends` forms: the other forms read the collection's name as the path's first group and find nothing there, so an answer of `(none)` may mean the path was written with its collection. `css <path>` takes either: the core puts the collection in front of a path without it, and refuses a path that names no token.
+- The **path** goes to the core as typed. A reference path, the form written inside braces in a token file, is enough: the document has one collection, and the core puts its name in front. A lookup path, with the collection (its name has a hyphen where the document's has a dot, `Kit 2-0` for `Kit 2.0`), works for `value`, `type` and `refs` only, not for their `how` and `depends` forms: the other forms read the collection's name as the path's first group and find nothing there, so an answer of `(none)` may mean the path was written with its collection. `css <path>` takes either: the core puts the collection in front of a path without it, and refuses a path that names no token.
 - A **form word** after the path picks another way to ask: `across`, `how`, `depends`, `vocabulary`, `axes`, `group`, an attribute name starting `$`, and for `css` a modifier's name, or an axis's: the core names a folded axis's link as it names a modifier's. The property before it must be a token's, as `css <path>` prints it, and the document must have the modifier or the axis. Any other is refused.
 - A **`modifier=context` pair** names a context. It splits at its first `=`: all that follows is the context's name, which the core checks. Where a form takes a mode, the pairs together name it: `theme=dark density=compact`. The core refuses a mode it does not know, or that was not built, whatever the path. With `value … how`, they are the input of the late-bound value. With `applies`, an `axis=value` pair is the selection, and a pair whose axis or value the component's vocabulary does not have is refused. A form that reads no pair, `system`, `across`, `depends`, `check` or `css`, refuses one as a usage error. When a modifier or an axis is given twice, the last one counts, and each must name something.
 - A **word the form would not use** is a usage error too: a second word after the path, as in `value button.backgroundColor across foo`, or any word after `system`, `check` or `help`.
-- Words are split at spaces, and quotes do not join them. So a path, a modifier or a context whose name holds a space cannot be asked for in a query.
+- Words are split at spaces. **A name that holds a space goes in double quotes**: `value "brand colors.dark blue" "color scheme=high contrast"`. The quotes may stand around a whole word or a part of it (`"color scheme"="high contrast"`), and are taken off. It is the same on the command line, at the prompt and in a session. On the command line the quotes you write for the shell are enough, single or double: a word after the first that reaches the command with a space in it is one word. A query given as one shell word is read as a line, with quotes of its own: `'value "brand colors.dark blue"'`. A quote that is not closed is an `error:`. There is no way to write a double quote itself, so a name that holds one cannot be asked for.
+- The core reads **`$root`**, the token a group holds for itself, as the last segment of a path: `value color.brand.$root`. In a shell, write it in single quotes. After a space, as in `paths color.brand $root`, it stands where an attribute does, and the core refuses it: it is a token.
 
 ## What an answer looks like
 
@@ -191,12 +192,15 @@ The sessions that exist:
 | [parts](./sessions/parts.session) | What lies under the button, the vocabulary of a group, a path's parts and twins, the button's axes, a group that is a part, and the error for two values of one axis |
 | [applies](./sessions/applies.session) | Which token applies under a selection, and with none, and two pairs that name nothing |
 | [defects](./sessions/defects.session) | Three behaviours the core review called defects, with the answers the core gives since they were fixed, and a collision in the check |
-| [a-broken-document](./sessions/a-broken-document.session) | The document-wide check of a broken document, the error of a reference to no token, and a token one context alone defines, in every mode |
+| [a-broken-document](./sessions/a-broken-document.session) | The document-wide check of a broken document, the error of a reference to no token, a token one context alone defines, in every mode, and the error of a value that cannot be computed |
 | [same-css-name](./sessions/same-css-name.session) | The document-wide check of two dimension tokens whose paths give one custom-property name |
 | [references-to-nothing](./sessions/references-to-nothing.session) | The document-wide check of references that do not resolve, a loop and one broken in one context only, and `css` for a path that names no token |
 | [copied-set](./sessions/copied-set.session) | The document-wide check of an overlay, whose set copied from another document holds a collision |
 | [strings](./sessions/strings.session) | Descriptions a transcript would misread if they were printed as they are, printed as JSON |
 | [overlay-and-map](./sessions/overlay-and-map.session) | The accent of a base, of an overlay in light and dark, and of the base read with a map; the map's hash and the read it changed |
+| [names-with-spaces](./sessions/names-with-spaces.session) | A group, a token, a modifier and a context whose names hold a space, in double quotes, and a quote that is not closed |
+| [context-named-default](./sessions/context-named-default.session) | A context named `default` that is not its modifier's default one |
+| [extends-root-and-ref](./sessions/extends-root-and-ref.session) | What a group inherits by `$extends`, a group's own token `$root`, and a token and a group given by a `$ref` |
 
 ## The commands
 
@@ -219,7 +223,7 @@ The sessions that exist:
 | `parts <group> axes [pairs]` | The axes and values below it, in precedence order | `axesOf` |
 | `parts <group> group [pairs]` | The part the group is | `partAt` |
 | `applies <component> [axis=value …]` | Which token supplies each key under a selection | `applies` |
-| `check` | Holes, non-factorable tokens, tokens incomplete in some mode, tokens whose paths give one custom-property name, tokens whose references do not resolve in some mode, and the collisions `load` found | `check`, and `load` |
+| `check` | Holes, non-factorable tokens (a context gives part of their `$extensions`), tokens incomplete in some mode, tokens whose paths give one custom-property name, tokens whose references do not resolve in some mode, tokens whose value cannot be computed in some mode, and the collisions `load` found | `check`, and `load` |
 | `css <path>` | A token's custom property | `cssPropertyNameOf` |
 | `css <--property> <modifier>` | A chain link's custom property | `cssLinkName` |
 
@@ -237,7 +241,14 @@ overridden:
   roles.tokens.json in ds.resolver.json read from roles.warm.tokens.json
 ```
 
-`check` adds the collisions `load` reported: a token path that two sources of one set, or of one modifier context, both give a `$value`. Each line names the path, the set or the `modifier=context`, the files in merge order (the last wins), and `(redundant)` when the values are equal as written:
+`check` prints a line for each value that cannot be computed, with the mode and the core's error:
+
+```text
+uncomputable:
+  card.padding in low/light: Token "broken.card.padding" (mode "low/light"): '8px 12px' cannot be computed: …
+```
+
+It adds the collisions `load` reported: a token path that two sources of one set, or of one modifier context, both give a `$value`. Each line names the path, the set or the `modifier=context`, the files in merge order (the last wins), and `(redundant)` when the values are equal as written:
 
 ```text
 collisions:
@@ -246,4 +257,4 @@ collisions:
 
 Paths of files are printed relative to the folder of the document loaded, or of the first token file. A set copied from another document is named by its file too, as `defects.resolver.json#base`. `--json` keeps the absolute paths `load` returned.
 
-A one-shot `check` exits 1 for `incomplete`, `holes`, `non-factorable`, `same-css-name` or `unresolvable` entries, and not for collisions ([Exit codes](#exit-codes)).
+A one-shot `check` exits 1 for `incomplete`, `holes`, `non-factorable`, `same-css-name`, `unresolvable` or `uncomputable` entries, and not for collisions ([Exit codes](#exit-codes)).
