@@ -272,6 +272,8 @@ gained a `collisions` line and `load` in its last line, in `a-broken-document`, 
 
 - **`applies` refuses a pair that names no axis, no value of its axis, or cannot be read:** an `error:` that names the axes or the values there are, exit 1. `applies tag state=hover,mood=alert` answered as if nothing were selected, with exit 0.
 - **`css <--property> <modifier>` refuses a first word that is no token's custom property, and a second that is no modifier of the document and no axis of the token's vocabulary:** an `error:`, exit 1. `css surface.page extra` answered `surface.page--extra`, with exit 0.
+- **`parts <group> group` and `type` refuse a wrong mode whatever the path,** with the core's error, exit 1, as every form that takes a mode does. For a top-level group `partAt` answers before it reads the mode, so `parts button group theme=sepia` answered `not a part`, with exit 0. `resolveToken` does the same for the collection's name alone.
+- **`value <path> how` refuses a wrong pair that a later one replaces,** with the core's error, exit 1. `how theme=sepia theme=light` answered for `light`, with exit 0. Of two right pairs with one name the last still counts.
 
 **What it breaks.** A command line with such a word answered with exit 0, and now fails. A saved session with one no longer equals its replay.
 
@@ -283,6 +285,8 @@ gained a `collisions` line and `load` in its last line, in `a-broken-document`, 
 
 **Noticed, not fixed:**
 
+- `--build theme=sepia,theme=light` builds `light`, though the theme has no `sepia`: of two pairs with one name only the last reaches the core.
+- `type` prints `(none)` for a path that names no token, as for a token without a type.
 - An axis that only a plain subgroup of the component declares is accepted, though it selects nothing there.
 - `css` knows the names the core gives. A name that an adapter was told to give instead is refused as a property of no token.
 

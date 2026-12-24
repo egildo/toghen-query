@@ -337,6 +337,39 @@ describe('the exit code of a one-shot query', () => {
     }
   });
 
+  it('1 for a mode the core refuses, with its error, also where the call would not read the mode', () => {
+    const mode = (name: string, why: string) => `error: Mode '${name}': ${why}\n`;
+    const noModifier = mode('nope=x', "collection 'ds' has no modifier 'nope'. Modifiers: theme, density.");
+    const noContext = mode('theme=sepia', "modifier 'theme' has no context 'sepia'. Contexts: light, dark.");
+    for (const [query, error, by] of [
+      // A top-level group is never a part, so the core answers before it reads the mode.
+      ['parts button group nope=x', noModifier, 'partAt'],
+      ['parts button group theme=sepia', noContext, 'partAt'],
+      // The collection's name alone leads to no token.
+      ['type ds nope=x', noModifier, 'resolveToken'],
+      ['parts button.hover group theme=sepia', noContext, 'partAt'],
+    ]) {
+      const { stdout, status } = run([...doc, ...query.split(' ')]);
+      assert.equal(stdout, `${error}— ${by}\n`);
+      assert.equal(status, 1);
+    }
+    assert.equal(run([...doc, 'parts', 'button', 'group', 'theme=dark']).stdout, 'not a part\n— partAt\n');
+  });
+
+  it('1 for a late-bound value with a wrong pair, also one that a later pair of its modifier would replace', () => {
+    const how = [...doc, 'value', 'surface.raised', 'how'];
+    for (const pairs of [['theme=sepia'], ['theme=sepia', 'theme=light'], ['theme=light', 'theme=sepia']]) {
+      const { stdout, status } = run([...how, ...pairs]);
+      assert.equal(
+        stdout,
+        'error: Input value "sepia" for modifier "theme" is not a valid context. Allowed values: light, dark.\n— valueAt\n',
+      );
+      assert.equal(status, 1);
+    }
+    // Of two that are right, the last counts.
+    assert.equal(run([...how, 'theme=light', 'theme=dark']).stdout, run([...how, 'theme=dark']).stdout);
+  });
+
   it('0 for a css link of a token one context alone defines, of an escaped name, and of an axis of the parts', (t) => {
     const ink = { $type: 'color', $value: { colorSpace: 'srgb', components: [0, 0, 0] } };
     const kit = {

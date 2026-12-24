@@ -8,8 +8,8 @@
  * plain getters side by side with what `load` said of the map; `check`, which prints `load`'s collisions beside the
  * collection's check; and `value … across`, which calls `resolveValue` once for each mode `getModes` lists.
  *
- * Two forms, `applies` and `css <--property> <modifier>`, call an export that takes any word. They ask the core first
- * whether the document has what the word names (`refuses`), and make their call when it has.
+ * Where a form's call could pass over a word that names nothing, the form asks the core first whether the document has
+ * what the word names (`refuses`), and makes its call when it has.
  */
 
 import { isAbsolute, relative } from 'node:path';
@@ -42,7 +42,10 @@ export interface Form {
   fails?: (answer: any) => boolean;
   /** False for a form that reads no `name=value` pair, so a line with one is a usage error. */
   pairs?: false;
-  /** What is wrong with a word that the export would take as it is, though the document has nothing of that name. */
+  /**
+   * What is wrong with a word that the export would pass over, though the document has nothing of that name. It throws
+   * instead where the core has an error for it.
+   */
   refuses?: (loaded: Loaded, args: Args) => string | undefined;
 }
 
@@ -57,6 +60,17 @@ export interface Command {
 
 /** The modifier-and-context words as the one mode name the core reads (`theme=dark density=compact`). */
 const modeOf = ({ pairs }: Args) => (pairs.length ? pairs.join(' ') : undefined);
+
+/** Has the core refuse a mode it does not know, by its own error, for an export that may answer without reading the mode. */
+const wrongMode = ({ collection }: Loaded, args: Args): undefined => {
+  const mode = modeOf(args);
+  if (mode !== undefined) collection.modeNamed(mode);
+};
+
+/** Has the core refuse a wrong pair of an input, by its own error, also one that a later pair of its modifier replaces. */
+const wrongInput = ({ resolver }: Loaded, { pairs }: Args): undefined => {
+  for (const pair of pairs) resolver.getModeName(pairsOf([pair]));
+};
 
 /** Every token path under a group, whichever of the modes gives it a value. */
 const pathsUnder = (collection: Collection, group?: string) => [
@@ -218,6 +232,7 @@ export const commands: Command[] = [
         word: 'how=',
         usage: 'value <path> how modifier=context …',
         export: 'valueAt',
+        refuses: wrongInput,
         run: ({ resolver }, args) => resolver.valueAt(args.path!, pairsOf(args.pairs)),
         print: valueLines,
       },
@@ -231,6 +246,7 @@ export const commands: Command[] = [
       {
         usage: 'type <path> [modifier=context …]',
         export: 'resolveToken',
+        refuses: wrongMode, // `resolveToken` reads no mode for the collection's name alone
         run: ({ system }, args) => system.resolveToken(args.path!, modeOf(args))?.$type,
         print: (answer) => [answer || '(none)'],
       },
@@ -298,6 +314,7 @@ export const commands: Command[] = [
         word: 'group',
         usage: 'parts <group> group [modifier=context …]',
         export: 'partAt',
+        refuses: wrongMode, // `partAt` reads no mode for a top-level group, which is never a part
         run: ({ collection }, args) => collection.partAt(args.path!, modeOf(args)),
         print: (part) =>
           part === null

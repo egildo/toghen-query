@@ -29,6 +29,11 @@ Two exports take a word that names nothing. `applies` answers as if a wrong pair
 - For `applies`, the axes and values of the vocabulary in force at the component (`vocabularyAt`), and at the tokens below it, because a part may declare an axis for the parts nested in it.
 - For `css <--property> <modifier>`, the custom property of every token (`cssPropertyNameOf`), in whichever mode it has a value. Then the document's modifiers (`getModifiers`), and the axes in force at the token (`vocabularyAt`), because `cssLinkName` names a folded axis's link too.
 
+Three more forms ask first whether the core knows the contexts named. The error is then the core's own, as in every form that takes a mode.
+
+- `parts <group> group` and `type` ask `modeNamed`. `partAt` for a top-level group, which is never a part, and `resolveToken` for the collection's name alone answer before they read the mode.
+- `value <path> how modifier=context …` asks `getModeName` for each pair. The input of `valueAt` holds one context for each modifier, so the first of two pairs with one name never reaches it.
+
 The refusal is not an answer, so the rule holds: an answer is still one call. The check compares a word with the names the core gives, and nothing more.
 
 ### Exit codes
