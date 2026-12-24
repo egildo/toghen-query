@@ -1,7 +1,7 @@
 {
   "version": "2025-11-01",
   "name": "broken",
-  "description": "A synthetic document with what the document-wide check reports: a reference to no token, a composite overridden in part, and a token one context alone defines.",
+  "description": "A synthetic document with what the document-wide check reports: a reference to no token, extensions overridden in part, a token one context alone defines, and a dimension that refers to a text no dimension can hold.",
   "sets": {
     "base": {
       "sources": [
@@ -51,6 +51,12 @@
                   "value": 0,
                   "unit": "px"
                 }
+              },
+              "$extensions": {
+                "com.example": {
+                  "layer": "raised",
+                  "order": 1
+                }
               }
             },
             "font": {
@@ -59,6 +65,14 @@
                 "Inter",
                 "system-ui"
               ]
+            },
+            "inset": {
+              "$type": "string",
+              "$value": "8px 12px"
+            },
+            "padding": {
+              "$type": "dimension",
+              "$value": "{card.inset}"
             }
           }
         }
@@ -75,9 +89,35 @@
             "card": {
               "shadow": {
                 "$value": {
+                  "color": {
+                    "colorSpace": "srgb",
+                    "components": [
+                      0,
+                      0,
+                      0
+                    ],
+                    "hex": "#000000"
+                  },
+                  "offsetX": {
+                    "value": 0,
+                    "unit": "px"
+                  },
+                  "offsetY": {
+                    "value": 2,
+                    "unit": "px"
+                  },
                   "blur": {
                     "value": 12,
                     "unit": "px"
+                  },
+                  "spread": {
+                    "value": 0,
+                    "unit": "px"
+                  }
+                },
+                "$extensions": {
+                  "com.example": {
+                    "order": 2
                   }
                 }
               }

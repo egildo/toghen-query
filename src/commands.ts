@@ -350,9 +350,9 @@ export const commands: Command[] = [
         export: 'check, load',
         run: ({ collection, load }) => ({ ...collection.check(), collisions: load.collisions }),
         // The core's check lists what is wrong with the tokens; collisions are load's advisory report, and do not fail.
-        fails: ({ incomplete, holes, nonFactorable, sameCssName, unresolvable }) =>
-          incomplete.length + holes.length + nonFactorable.length + sameCssName.length + unresolvable.length > 0,
-        print: ({ incomplete, holes, nonFactorable, sameCssName, unresolvable, collisions }, { folder }) => [
+        fails: ({ incomplete, holes, nonFactorable, sameCssName, unresolvable, uncomputable }) =>
+          incomplete.length + holes.length + nonFactorable.length + sameCssName.length + unresolvable.length + uncomputable.length > 0,
+        print: ({ incomplete, holes, nonFactorable, sameCssName, unresolvable, uncomputable, collisions }, { folder }) => [
           `incomplete: ${incomplete.length ? '' : '(none)'}`.trimEnd(),
           ...incomplete.map((t: any) => `  ${t.path}: no value in ${t.missingModes.join(', ')}`),
           `holes: ${holes.length ? '' : '(none)'}`.trimEnd(),
@@ -372,6 +372,8 @@ export const commands: Command[] = [
           ...sameCssName.map((s: any) => `  ${s.name}: ${s.paths.join(', ')}`),
           `unresolvable: ${unresolvable.length ? '' : '(none)'}`.trimEnd(),
           ...unresolvable.map((u: any) => `  ${u.path} in ${u.mode}: ${u.reference} (${u.reason})`),
+          `uncomputable: ${uncomputable.length ? '' : '(none)'}`.trimEnd(),
+          ...uncomputable.map((u: any) => `  ${u.path} in ${u.mode}: ${messageLines(u.reason).join(' ')}`),
           `collisions: ${collisions.length ? '' : '(none)'}`.trimEnd(),
           // A set copied from another document is named `<file>#<name>`, by the file's absolute path. One of the document's
           // own is named as written, which may start with a slash too.

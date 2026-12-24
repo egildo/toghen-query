@@ -202,6 +202,15 @@ describe('the exit code of a one-shot query', () => {
     assert.equal(status, 1);
   });
 
+  it('1 for a check that lists only a value that cannot be computed', (t) => {
+    const card = { inset: { $type: 'string', $value: '8px 12px' }, padding: { $type: 'dimension', $value: '{card.inset}' } };
+    const tokens = ['--tokens', fileFor(t, 'card.tokens.json', JSON.stringify({ card }))];
+    const { stdout, status } = run([...tokens, 'check']);
+    assert.match(stdout, /\nunresolvable: \(none\)\nuncomputable:\n {2}card\.padding in \S+: .+\ncollisions: \(none\)\n/);
+    assert.equal(status, 1);
+    assert.equal(run([...tokens, '--json', 'check']).status, 1);
+  });
+
   it('1 for css of a path that names no token, with the core error', () => {
     const { stdout, status } = run([...doc, 'css', 'nope.nothing']);
     assert.match(stdout, /^error: Token 'nope\.nothing' not found/);
