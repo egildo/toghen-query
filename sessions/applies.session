@@ -17,3 +17,11 @@ paddingBlock     button.paddingBlock
 borderRadius     button.borderRadius
 font             button.font
 — applies
+
+# A pair that names nothing is refused: here two pairs written as one, with a comma, and an axis no part has.
+# The refusal is the command's own, so no export follows it.
+> applies button state=hover,variant=primary
+error: Axis 'state' at 'button' has no value 'hover,variant=primary'. Values: hover, pressed, disabled.
+
+> applies button tone=loud
+error: The parts vocabulary at 'button' has no axis 'tone'. Axes: variant, state, selection.

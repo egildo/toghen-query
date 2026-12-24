@@ -7,10 +7,13 @@
  * modes. Three forms read more than one export, and say so in their last line: `system`, which prints the document's
  * plain getters side by side with what `load` said of the map; `check`, which prints `load`'s collisions beside the
  * collection's check; and `value … across`, which calls `resolveValue` once for each mode `getModes` lists.
+ *
+ * Where a form's call could pass over a word that names nothing, the form asks the core first whether the document has
+ * what the word names (`refuses`), and makes its call when it has.
  */
 
 import { isAbsolute, relative } from 'node:path';
-import { cssLinkName } from '@toghen/lib';
+import { cssLinkName, type Collection } from '@toghen/lib';
 import type { Loaded } from './load.js';
 import { pairsOf } from './load.js';
 import { indent, linesOrNone, listLine, messageLines, table, valueLines } from './print.js';
@@ -39,6 +42,11 @@ export interface Form {
   fails?: (answer: any) => boolean;
   /** False for a form that reads no `name=value` pair, so a line with one is a usage error. */
   pairs?: false;
+  /**
+   * What is wrong with a word that the export would pass over, though the document has nothing of that name. It throws
+   * instead where the core has an error for it.
+   */
+  refuses?: (loaded: Loaded, args: Args) => string | undefined;
 }
 
 export interface Command {
@@ -52,6 +60,47 @@ export interface Command {
 
 /** The modifier-and-context words as the one mode name the core reads (`theme=dark density=compact`). */
 const modeOf = ({ pairs }: Args) => (pairs.length ? pairs.join(' ') : undefined);
+
+/** Has the core refuse a mode it does not know, by its own error, for an export that may answer without reading the mode. */
+const wrongMode = ({ collection }: Loaded, args: Args): undefined => {
+  const mode = modeOf(args);
+  if (mode !== undefined) collection.modeNamed(mode);
+};
+
+/** Has the core refuse a wrong pair of an input, by its own error, also one that a later pair of its modifier replaces. */
+const wrongInput = ({ resolver }: Loaded, { pairs }: Args): undefined => {
+  for (const pair of pairs) resolver.getModeName(pairsOf([pair]));
+};
+
+/** Every token path under a group, whichever of the modes gives it a value. */
+const pathsUnder = (collection: Collection, group?: string) => [
+  ...new Set(collection.getModes().flatMap((mode) => collection.getAllPaths(mode, group))),
+];
+
+/** What is wrong with the first `axis=value` pair the component's vocabulary does not have. */
+const wrongPair = ({ collection }: Loaded, { path, pairs }: Args) => {
+  // A part may declare an axis of its own, for the parts nested in it, so the vocabulary is read at each token too.
+  const vocabularies = [path!, ...pathsUnder(collection, path)].map((at) => collection.vocabularyAt(at));
+  const axes = new Set(vocabularies.flatMap((vocabulary) => Object.keys(vocabulary)));
+  for (const [axis, value] of pairs.flatMap((pair) => Object.entries(pairsOf([pair])))) {
+    if (!axes.has(axis)) return `The parts vocabulary at '${path}' has no axis '${axis}'. Axes: ${listLine([...axes])}.`;
+    const values = new Set(vocabularies.flatMap((vocabulary) => (Object.hasOwn(vocabulary, axis) ? Object.keys(vocabulary[axis]) : [])));
+    if (!values.has(value)) return `Axis '${axis}' at '${path}' has no value '${value}'. Values: ${listLine([...values])}.`;
+  }
+};
+
+/** What is wrong with the words of a link's name: a property of no token, or a word that names no link. */
+const wrongLink = ({ resolver, system, collection }: Loaded, { path, rest: [word] }: Args) => {
+  // By the lookup path: without its collection, a path whose first group is named like it would lose that group.
+  const tokens = pathsUnder(collection).filter((token) => system.cssPropertyNameOf(`${collection.name}.${token}`) === path);
+  if (tokens.length === 0) return `No token has the custom property '${path}'. Ask for a token's with css <path>.`;
+  const modifiers = resolver.getModifiers().map((modifier) => modifier.name);
+  if (modifiers.includes(word)) return;
+  // The core names the link of a folded axis as it names a modifier's.
+  const axes = [...new Set(tokens.flatMap((token) => Object.keys(collection.vocabularyAt(token))))];
+  if (!axes.includes(word))
+    return `The document has no modifier or axis '${word}'. Modifiers: ${listLine(modifiers)}. Axes: ${listLine(axes)}.`;
+};
 
 /** What one context of a link says: its own value, the base it carries, a fall-through or a hole. */
 const stepLines = (step: any): string[] => {
@@ -185,6 +234,7 @@ export const commands: Command[] = [
         word: 'how=',
         usage: 'value <path> how modifier=context …',
         export: 'valueAt',
+        refuses: wrongInput,
         run: ({ resolver }, args) => resolver.valueAt(args.path!, pairsOf(args.pairs)),
         print: valueLines,
       },
@@ -198,6 +248,7 @@ export const commands: Command[] = [
       {
         usage: 'type <path> [modifier=context …]',
         export: 'resolveToken',
+        refuses: wrongMode, // `resolveToken` reads no mode for the collection's name alone
         run: ({ system }, args) => system.resolveToken(args.path!, modeOf(args))?.$type,
         print: (answer) => [answer || '(none)'],
       },
@@ -265,6 +316,7 @@ export const commands: Command[] = [
         word: 'group',
         usage: 'parts <group> group [modifier=context …]',
         export: 'partAt',
+        refuses: wrongMode, // `partAt` reads no mode for a top-level group, which is never a part
         run: ({ collection }, args) => collection.partAt(args.path!, modeOf(args)),
         print: (part) =>
           part === null
@@ -281,6 +333,7 @@ export const commands: Command[] = [
       {
         usage: 'applies <component> [axis=value …]',
         export: 'applies',
+        refuses: wrongPair,
         run: ({ collection }, args) => collection.applies(args.path!, pairsOf(args.pairs)),
         print: (answer) => linesOrNone(table(Object.entries(answer).map(([key, path]) => [key, String(path)]))),
       },
@@ -348,6 +401,7 @@ export const commands: Command[] = [
         usage: 'css <--property> <modifier>',
         pairs: false,
         export: 'cssLinkName',
+        refuses: wrongLink,
         run: (_, args) => cssLinkName(args.path!, args.rest[0]),
         print: (answer) => [answer],
       },

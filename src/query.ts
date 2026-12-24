@@ -26,7 +26,7 @@ export interface Answer {
   form?: Form;
   /** The lines of the answer, with no export line. */
   lines: string[];
-  /** The answer in a shape for JSON. */
+  /** The answer in a shape for JSON, or the message of an error. */
   data?: unknown;
   kind: 'answer' | 'error' | 'usage' | 'unknown';
 }
@@ -45,6 +45,8 @@ export function ask(loaded: Loaded, line: string): Answer {
     return { command, lines: usage, kind: 'usage' };
   }
   try {
+    const refused = form.refuses?.(loaded, args);
+    if (refused) return { command, lines: [`error: ${refused}`], data: refused, kind: 'error' };
     const data = form.run(loaded, args);
     return { command, form, lines: form.print(data, loaded), data, kind: 'answer' };
   } catch (error) {
@@ -63,7 +65,7 @@ export const exitCodeOf = (answer: Answer, line: string): number =>
 export function render(answer: Answer, json: boolean): string[] {
   const { command, form } = answer;
   if (json) {
-    if (!command || !form) return [JSON.stringify({ [answer.kind]: answer.lines.join(' ') })];
+    if (!command || !form) return [JSON.stringify({ [answer.kind]: answer.data ?? answer.lines.join(' ') })];
     const body = answer.kind === 'error' ? { error: answer.data } : { answer: answer.data };
     return [JSON.stringify({ questions: command.questions, export: form.export, ...body })];
   }

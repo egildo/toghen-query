@@ -262,6 +262,36 @@ gained a `collisions` line and `load` in its last line, in `a-broken-document`, 
 - `--build theme=dark,theme=light` keeps the last pair, as a repeated pair in a query does.
 - A set of the document's own whose name starts with a slash and also holds a `#` is taken for a copied one, so `check` prints its name as a path.
 
+## Fixed: words passed over in silence (24 December 2026)
+
+**Status:** done, in 0.3.1. Every answer the existing sessions held is byte-identical.
+
+**Where it comes from.** The round of 23 December 2026 refused the words that no form reads. It left the words that a form reads and that name nothing the document has.
+
+**Fixed:**
+
+- **`applies` refuses a pair that names no axis, no value of its axis, or cannot be read:** an `error:` that names the axes or the values there are, exit 1. `applies tag state=hover,mood=alert` answered as if nothing were selected, with exit 0.
+- **`css <--property> <modifier>` refuses a first word that is no token's custom property, and a second that is no modifier of the document and no axis of the token's vocabulary:** an `error:`, exit 1. `css surface.page extra` answered `surface.page--extra`, with exit 0.
+- **`parts <group> group` and `type` refuse a wrong mode whatever the path,** with the core's error, exit 1, as every form that takes a mode does. For a top-level group `partAt` answers before it reads the mode, so `parts button group theme=sepia` answered `not a part`, with exit 0. `resolveToken` does the same for the collection's name alone.
+- **`value <path> how` refuses a wrong pair that a later one replaces,** with the core's error, exit 1. `how theme=sepia theme=light` answered for `light`, with exit 0. Of two right pairs with one name the last still counts.
+
+**What it breaks.** A command line with such a word answered with exit 0, and now fails. A saved session with one no longer equals its replay.
+
+**What the build found:**
+
+- **The core's `applies` takes any selection,** so the command asks `vocabularyAt` first. The rule that an answer is one call holds, because a refusal is no answer. It prints no export line: `— applies` under it would say that the core refuses such a pair, and it does not.
+- **The vocabulary at the component is not all of it.** A part may declare an axis of its own, for the parts nested in it, and the core's `applies` reads it. So the vocabulary is read at the component's tokens too.
+- **A document may have a group named like itself,** and the core reads such a name at the start of a path as the collection's. So `css` asks for each token's custom property by its lookup path. By the path alone, one such group made every link of the document an error.
+- **An axis stays a word of `css`.** The core names a folded axis's link with `cssLinkName` too, so `css --button-background-color variant` still answers. The vocabulary is read only for a word that is no modifier: a vocabulary the core refuses does not stop a modifier's link.
+
+**Noticed, not fixed:**
+
+- `--build theme=sepia,theme=light` builds `light`, though the theme has no `sepia`: of two pairs with one name only the last reaches the core.
+- `type` prints `(none)` for a path that names no token, as for a token without a type.
+- An axis that only a plain subgroup of the component declares is accepted, though it selects nothing there.
+- `css` knows the names the core gives. A name that an adapter was told to give instead is refused as a property of no token.
+- `css` answered for a modifier whose name holds a space when it was typed with the hyphen its link has: `css --surface-raised color-scheme`, for a modifier `color scheme`. That word names no modifier, so it is refused now, and such a modifier cannot be asked for: the open question below on names with a space covers it.
+
 ## Open questions
 
 - **Closed:** [a source may change mid-session](#built-a-map-a-source-mid-session-and-what-system-and-check-now-print-21-october-2026). Whether a session may carry more than one document. Today a session asks one, named in its header. A question that compares two documents would need two.

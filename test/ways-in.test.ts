@@ -281,6 +281,122 @@ describe('the exit code of a one-shot query', () => {
     }
   });
 
+  it('1 for an applies with a pair that names no axis, no value of its axis, or cannot be read', (t) => {
+    const parts = (vocabulary: object) => ({ $extensions: { 'com.toghen': { css: { parts: vocabulary } } } });
+    const ink = (red: number) => ({ ink: { $type: 'color', $value: { colorSpace: 'srgb', components: [red, 0, 0] } } });
+    // The hover part declares an axis of its own, for the parts nested in it.
+    const hover = { ...parts({ size: { small: '.small' } }), ...ink(0.5), small: ink(1) };
+    const tokens = { ...parts({ state: { hover: ':hover', pressed: ':active' } }), tag: { ...ink(0), hover } };
+    const tag = ['--tokens', fileFor(t, 'tag.tokens.json', JSON.stringify(tokens)), 'applies', 'tag'];
+    const noAxis = (axis: string) => `The parts vocabulary at 'tag' has no axis '${axis}'. Axes: state, size.`;
+    const noValue = (value: string) => `Axis 'state' at 'tag' has no value '${value}'. Values: hover, pressed.`;
+    for (const [pairs, refusal] of [
+      [['nope=x'], noAxis('nope')],
+      [['constructor=x'], noAxis('constructor')],
+      [['State=hover'], noAxis('State')],
+      [['=hover'], noAxis('')],
+      [['state=nope'], noValue('nope')],
+      [['state='], noValue('')],
+      [['state=hover,mood=alert'], noValue('hover,mood=alert')],
+      // Each pair is read, also one that a later pair of its axis would replace.
+      [['state=nope', 'state=hover'], noValue('nope')],
+    ] as [string[], string][]) {
+      const { stdout, status } = run([...tag, ...pairs]);
+      assert.equal(stdout, `error: ${refusal}\n`);
+      assert.equal(status, 1);
+    }
+    assert.deepEqual(JSON.parse(run([...tag, 'nope=x', '--json']).stdout), { error: noAxis('nope') });
+    for (const [pairs, path] of [
+      [[], 'tag.ink'],
+      [['state=pressed'], 'tag.ink'],
+      [['state=hover'], 'tag.hover.ink'],
+      [['state=hover', 'size=small'], 'tag.hover.small.ink'],
+    ] as [string[], string][]) {
+      const { stdout, status } = run([...tag, ...pairs]);
+      assert.equal(stdout, `ink  ${path}\n— applies\n`);
+      assert.equal(status, 0);
+    }
+  });
+
+  it('1 for a css link of no custom property, or of no modifier, that the document has', () => {
+    const noProperty = (word: string) => `error: No token has the custom property '${word}'. Ask for a token's with css <path>.\n`;
+    const noModifier = (word: string) =>
+      `error: The document has no modifier or axis '${word}'. Modifiers: theme, density. Axes: variant, state, selection.\n`;
+    for (const [query, expected] of [
+      ['css surface.raised extra', noProperty('surface.raised')],
+      ['css surface.raised theme', noProperty('surface.raised')],
+      ['css --surface-rased theme', noProperty('--surface-rased')],
+      ['css --surface theme', noProperty('--surface')],
+      ['css --surface-raised extra', noModifier('extra')],
+      ['css --surface-raised dark', noModifier('dark')],
+      ['css --surface-raised Theme', noModifier('Theme')],
+    ]) {
+      const { stdout, status } = run([...doc, ...query.split(' ')]);
+      assert.equal(stdout, expected);
+      assert.equal(status, 1);
+    }
+  });
+
+  it('1 for a mode the core refuses, with its error, also where the call would not read the mode', () => {
+    const mode = (name: string, why: string) => `error: Mode '${name}': ${why}\n`;
+    const noModifier = mode('nope=x', "collection 'ds' has no modifier 'nope'. Modifiers: theme, density.");
+    const noContext = mode('theme=sepia', "modifier 'theme' has no context 'sepia'. Contexts: light, dark.");
+    for (const [query, error, by] of [
+      // A top-level group is never a part, so the core answers before it reads the mode.
+      ['parts button group nope=x', noModifier, 'partAt'],
+      ['parts button group theme=sepia', noContext, 'partAt'],
+      // The collection's name alone leads to no token.
+      ['type ds nope=x', noModifier, 'resolveToken'],
+      ['parts button.hover group theme=sepia', noContext, 'partAt'],
+    ]) {
+      const { stdout, status } = run([...doc, ...query.split(' ')]);
+      assert.equal(stdout, `${error}— ${by}\n`);
+      assert.equal(status, 1);
+    }
+    assert.equal(run([...doc, 'parts', 'button', 'group', 'theme=dark']).stdout, 'not a part\n— partAt\n');
+  });
+
+  it('1 for a late-bound value with a wrong pair, also one that a later pair of its modifier would replace', () => {
+    const how = [...doc, 'value', 'surface.raised', 'how'];
+    for (const pairs of [['theme=sepia'], ['theme=sepia', 'theme=light'], ['theme=light', 'theme=sepia']]) {
+      const { stdout, status } = run([...how, ...pairs]);
+      assert.equal(
+        stdout,
+        'error: Input value "sepia" for modifier "theme" is not a valid context. Allowed values: light, dark.\n— valueAt\n',
+      );
+      assert.equal(status, 1);
+    }
+    // Of two that are right, the last counts.
+    assert.equal(run([...how, 'theme=light', 'theme=dark']).stdout, run([...how, 'theme=dark']).stdout);
+  });
+
+  it('0 for a css link of a token one context alone defines, of an escaped name, and of an axis of the parts', (t) => {
+    const ink = { $type: 'color', $value: { colorSpace: 'srgb', components: [0, 0, 0] } };
+    // A group named like the document, whose name the core reads as the collection's when it comes first in a path.
+    // And one whose parts vocabulary the core refuses, which a modifier's link does not need.
+    const faulty = { $extensions: { 'com.toghen': { css: { parts: 'hover' } } }, ink };
+    const base = { size: { '1/2': { $type: 'dimension', $value: { value: 4, unit: 'px' } } }, kit: { ink }, faulty };
+    const kit = {
+      version: '2025-11-01',
+      name: 'kit',
+      sets: { base: { sources: [base] } },
+      modifiers: { theme: { default: 'light', contexts: { light: [], dark: [{ glow: { ink } }] } } },
+      resolutionOrder: [{ $ref: '#/sets/base' }, { $ref: '#/modifiers/theme' }],
+    };
+    const file = ['--doc', fileFor(t, 'kit.resolver.json', JSON.stringify(kit))];
+    for (const [source, query, name] of [
+      [file, 'css --glow-ink theme', '--glow-ink--theme'],
+      [file, 'css --size-1\\/2 theme', '--size-1\\/2--theme'],
+      [file, 'css --kit-ink theme', '--kit-ink--theme'],
+      [file, 'css --faulty-ink theme', '--faulty-ink--theme'],
+      [doc, 'css --button-background-color variant', '--button-background-color--variant'],
+    ] as [string[], string, string][]) {
+      const { stdout, status } = run([...source, ...query.split(' ')]);
+      assert.equal(stdout, `${name}\n— cssLinkName\n`);
+      assert.equal(status, 0);
+    }
+  });
+
   it('2 for a --build that is no build, whether or not the document has modifiers', (t) => {
     const plain = ['--tokens', `${EXAMPLE}roles.tokens.json`];
     for (const build of ['prodcut', 'theme', '=dark', 'theme=dark,', '']) {
