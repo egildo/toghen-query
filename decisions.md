@@ -356,3 +356,11 @@ Both stand between `uncomputable:` and `collisions:`. Both are notes: `check` ex
 **What was measured.** 5,000 random documents, half with `$extends` and types at the roots, in both builds; lib refuses 3,246 of them. On 1,110 without either, `changing-types` against a second reading, which merges the sources and finds the type itself: no difference. On the documents without either, the other lines of `check` and its exit code against 0.4.0: no difference. On every answer, each mode that a listed token passes over is named by another list.
 
 **Found, not fixed here: `check` can throw for a token whose type changes.** Where the default context gives another `$type` than the set beneath it, a dimension in `light` over a colour in the base, every mode resolves, and yet `check` prints `error: Token "ds.surface.fill": value must be a finite number.` and exits 1. The core's `contextsOf` throws: it reads the value of the base by the type of the default mode. 0.4.0 does the same. For such a document answer 16a does not hold until lib is mended.
+
+## Mended in lib: `check` names a type the default context changes (24 December 2026)
+
+**Status:** built, not released. It closes what the entry above found and left: for such a document answer 16a now holds.
+
+lib reads the value of a base as the type it has where the base shows, and no longer as the type of the default mode (lib's `decisions.md`, *Found in review: the type a chain's value is read as*). A dimension in `light` over a colour in the base is `surface.fill: dimension in light; color in dark` under `changing-types:`, and `check` exits 0, in both builds. No code changed here. A test holds it, and fails with the lib before the mend.
+
+**Limit.** With the build of one modifier at a time, a value that its type refuses only where two contexts other than the defaults meet can still make `check` print the core's error and exit 1. `--build product` refuses to load such a document.

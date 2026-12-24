@@ -285,6 +285,27 @@ describe('the exit code of a one-shot query', () => {
     });
   });
 
+  it('0 for a check of a token whose type the default context changes, named as a note', (t) => {
+    const white = { $type: 'color', $value: { colorSpace: 'srgb', components: [1, 1, 1] } };
+    const size = { $type: 'dimension', $value: { value: 8, unit: 'px' } };
+    const file = fileFor(
+      t,
+      'default.resolver.json',
+      JSON.stringify({
+        version: '2025-11-01',
+        name: 'ds',
+        sets: { base: { sources: [{ surface: { fill: white } }] } },
+        modifiers: { theme: { default: 'light', contexts: { light: [{ surface: { fill: size } }], dark: [] } } },
+        resolutionOrder: [{ $ref: '#/sets/base' }, { $ref: '#/modifiers/theme' }],
+      }),
+    );
+    for (const build of [[], ['--build', 'product']]) {
+      const { stdout, status } = run(['--doc', file, ...build, 'check']);
+      assert.match(stdout, /\nchanging-types:\n {2}surface\.fill: dimension in light; color in dark\n/);
+      assert.equal(status, 0);
+    }
+  });
+
   it('check: a mode where a token has no type is named, and one where it has no value or cannot be read is not', (t) => {
     const size = { $type: 'dimension', $value: { value: 8, unit: 'px' } };
     const file = fileFor(
