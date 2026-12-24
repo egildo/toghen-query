@@ -301,6 +301,8 @@ describe('the exit code of a one-shot query', () => {
             contexts: {
               light: [],
               dark: [{ modes: { bare: size }, broken: { $type: 'color', $value: '{absent}' }, only: size }],
+              // `only` has no value by default, and a type in each of the two others.
+              dim: [{ only: { $type: 'number', $value: 1 } }],
             },
           },
         },
@@ -309,7 +311,10 @@ describe('the exit code of a one-shot query', () => {
     );
     const { stdout } = run(['--doc', file, 'check']);
     assert.match(stdout, /\nunresolvable:\n {2}broken in dark: /);
-    assert.match(stdout, /\nchanging-types:\n {2}modes\.bare: \(none\) in light; dimension in dark\ncollisions: \(none\)\n/);
+    assert.match(
+      stdout,
+      /\nchanging-types:\n {2}modes\.bare: \(none\) in light, dim; dimension in dark\n {2}only: dimension in dark; number in dim\ncollisions: \(none\)\n/,
+    );
   });
 
   it("1 for the core's error", () => {

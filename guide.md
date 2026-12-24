@@ -68,7 +68,7 @@ It prints the transcript again with the answers the core gives now, always as pl
 | 1 | An `error:`, the core's or the command's own. A usage error. A word no command has. An `across` with a row the core threw for. A `check` that lists anything but notes: `mismatched-types`, `changing-types` and `collisions`. A session whose replay differs from its file. |
 | 2 | Nothing could be asked: no document was given, a file could not be read, or the document, the overrides map or the build was refused. |
 
-So `toghen-query --doc ds.resolver.json check` can stop a CI step on its own. Types that differ do not fail `check`: the document is valid, and CSS can write it. Collisions do not either: `load` reports them as advice, the last source still winning. A step that should stop on them too reads the output for a `mismatched-types:`, `changing-types:` or `collisions:` line with entries beneath it. `--json` exits as the plain text does.
+So `toghen-query --doc ds.resolver.json check` can stop a CI step on its own. Types that differ do not fail `check`: the document loads, and CSS can write it. Collisions do not either: `load` reports them as advice, the last source still winning. A step that should stop on them too reads the output for a `mismatched-types:`, `changing-types:` or `collisions:` line with entries beneath it. `--json` exits as the plain text does.
 
 A flag the command does not know, a flag without its value, `--doc` with `--tokens`, and a query with `--session` are usage errors. They print an `error:` line and the usage on stderr. Code 2 prints an `error:` line alone, on stderr too.
 

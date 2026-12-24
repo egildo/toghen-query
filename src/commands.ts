@@ -4,9 +4,10 @@
  *
  * A command has forms, picked by the word after the path (`value <path> across`, `value <path> how`). Each form is
  * one call to one core export, then printing. Nothing in this file walks a value or slices a path, and only `check`
- * compares two modes: the types `resolveToken` gives in them. Three forms read more than one export, and say so in their last line: `system`, which prints the document's
- * plain getters side by side with what `load` said of the map; `check`, which prints `load`'s collisions and the types
- * that change beside the collection's check; and `value … across`, which calls `resolveValue` once for each mode `getModes` lists.
+ * compares two modes: the types `resolveToken` gives in them. Three forms read more than one export, and say so in
+ * their last line: `system`, which prints the document's plain getters side by side with what `load` said of the map;
+ * `check`, which prints `load`'s collisions and the types that change beside the collection's check; and
+ * `value … across`, which calls `resolveValue` once for each mode `getModes` lists.
  *
  * Where a form's call could pass over a word that names nothing, the form asks the core first whether the document has
  * what the word names (`refuses`), and makes its call when it has.

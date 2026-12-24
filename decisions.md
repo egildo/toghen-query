@@ -345,3 +345,12 @@ Both stand between `uncomputable:` and `collisions:`. Both are notes: `check` ex
 **What it changes for a reader.** A saved session that holds a `check` lacks the two lines, and its last line reads `check, resolveToken, load`. Record it again. Six of the sessions there were gained this and nothing else.
 
 **What was measured.** The new tests and the new session, `types-that-differ`, failed before the code and pass with it. On one synthetic document of 3,000 tokens in 8 modes, the core's `check()` took 153 ms, and then the whole command, with that `check()` in it, 226 ms, once on a busy machine. No document from outside this repository was read.
+
+## Found in review: the types that differ (24 December 2026)
+
+**Status:** built, not released. The code of the entry above stands as it was. Mended around it:
+
+- The guide said that a document whose types differ is valid. The standard leans towards calling a group of another type than the one it extends an error, so the guide says that the document loads.
+- No test held that a token with no value in the default mode is compared in the modes where it has one. One does now.
+
+**What was measured.** 5,000 random documents, half with `$extends` and types at the roots, in both builds; lib refuses 3,246 of them. On 1,110 without either, `changing-types` against a second reading, which merges the sources and finds the type itself: no difference. On the documents without either, the other lines of `check` and its exit code against 0.4.0: no difference. On every answer, each mode that a listed token passes over is named by another list.
