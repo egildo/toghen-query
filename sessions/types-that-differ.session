@@ -1,0 +1,31 @@
+@doc fixtures/types-that-differ.resolver.json
+
+# This session asks a synthetic document, fixtures/types-that-differ.resolver.json: small is a group of colours that
+# extends button, a group of dimensions, and surface.fill is a colour in light and a gradient in dark.
+
+# Two notes of the check, on a document with nothing wrong. panel.fill states no type, so it has that of the token it
+# refers to, in each mode.
+> check
+incomplete: (none)
+holes: (none)
+non-factorable: (none)
+same-css-name: (none)
+unresolvable: (none)
+uncomputable: (none)
+mismatched-types:
+  small (color) extends button (dimension)
+changing-types:
+  surface.fill: color in regular/light, compact/light; gradient in regular/dark
+  panel.fill: color in regular/light, compact/light; gradient in regular/dark
+collisions: (none)
+— check, resolveToken, load
+
+# The type of one token, asked in the mode where it is another.
+> type panel.fill theme=dark
+gradient
+— resolveToken
+
+# What small inherits keeps the type it has in button.
+> type small.gap
+dimension
+— resolveToken

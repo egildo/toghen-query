@@ -14,14 +14,14 @@ It exists to show what the core answers, and where it is thin. It has one comman
 
 **Every answer is exactly one call to one public `@toghen/lib` export, then printing.**
 
-A command has forms, picked by the word after the path (`value <path> across`, `value <path> how`). Each form is one call. The package computes no semantics. It does not walk a value, slice a path beyond splitting the query line, or compare two modes. If a command seems to need that, the core is missing a question, and the question goes to the core first.
+A command has forms, picked by the word after the path (`value <path> across`, `value <path> how`). Each form is one call. The package computes no semantics. It does not walk a value, slice a path beyond splitting the query line, or compare two modes, but for the types in `check` (below). If a command seems to need that, the core is missing a question, and the question goes to the core first.
 
 Why: a consumer that re-derives what the core should answer hides the gap. The core review found the same derivation written twice in two adapters. A playground that computed would add a third copy, and its green output would say the core was complete. A playground that only asks cannot be wrong about the core. It can only show what the core says.
 
 Three forms read more than one export. Each says so in its last line.
 
 - `system` prints the loaded document's plain getters side by side: the name, the declared version, the modifiers with their contexts and defaults, the modifiers' names in declared order and in the order they win in, the modes, the default mode, the number of paths. With a map, it adds what `load` returned about it.
-- `check` prints the collection's `check` and, beside it, the collisions `load` returned. The core's question set names `load` among the answerers of the `check` question.
+- `check` prints the collection's `check` and, beside it, the collisions `load` returned. The core's question set names `load` among the answerers of the `check` question. It also asks `resolveToken` for the type of each token in each mode, and lists a token that has more than one. This is the one place that compares two modes: the core has no export that says it, and the comparison reads type names the core gave and nothing else. A mode the core throws for gives no type and is passed over, since the core's `check` lists it already. So a token whose other type makes its value uncomputable is listed as `uncomputable` alone.
 - `value <path> across` calls `resolveValue` once for each mode that `getModes` lists. It prints the rows and compares none. It is the one admitted bend: the core has no export for one token in every mode. A mode the core throws for gets a row with the core's error, and the other rows still print. With `--json`, a row is `[mode, value]`, or `[mode, null, message]` for a mode the core threw for.
 
 Two exports take a word that names nothing. `applies` answers as if a wrong pair of the selection were not there, and `cssLinkName` joins any two strings. So the command first asks the core what the document has, and refuses a word that is not in the list:
@@ -41,7 +41,7 @@ The refusal is not an answer, so the rule holds: an answer is still one call. Th
 The [guide](./guide.md#exit-codes) lists the codes. These are the rules behind them.
 
 - **0 and 1 say whether the question was answered.** 1 is for a query the core threw for, a word the command refuses, a usage error, and a word that is no command. `help` is answered as a usage and exits 0.
-- **An answer can be a failure.** A form says so, and two do. `check` fails when the collection's `check` lists any `incomplete`, `holes`, `nonFactorable`, `sameCssName`, `unresolvable` or `uncomputable` entry. `value … across` fails when the core threw for any mode, as a query the core threw for does. Collisions do not fail `check`, because `load` reports them as advice, the last source still winning ([lib's reference](https://codeberg.org/Toghen/lib/src/branch/main/reference.md#loadentry-options-promiseloadresult)).
+- **An answer can be a failure.** A form says so, and two do. `check` fails when the collection's `check` lists any `incomplete`, `holes`, `nonFactorable`, `sameCssName`, `unresolvable` or `uncomputable` entry. `value … across` fails when the core threw for any mode, as a query the core threw for does. The two lists of types that differ, `mismatchedTypes` and `changingTypes`, are notes and do not fail it. Collisions do not fail `check` either, because `load` reports them as advice, the last source still winning ([lib's reference](https://codeberg.org/Toghen/lib/src/branch/main/reference.md#loadentry-options-promiseloadresult)).
 - **What would not be read is refused.** A session would not ask a query given with `--session`, and only one of `--doc` and `--tokens` is read. Both are usage errors, as a flag the command does not know is.
 - **2 says that nothing could be asked.** No document was given, or a load threw. The line that says why is the core's, or, for the overrides map and the build, this package's. For token files that share no folder, only the advice that ends it is this package's ([Loading](#loading)). No usage follows it, since the arguments were read.
 - **The prompt exits 0, whatever it answered.** A session exits by whether its replay equals the file.
@@ -49,7 +49,7 @@ The [guide](./guide.md#exit-codes) lists the codes. These are the rules behind t
 
 The command sets `process.exitCode` and never calls `process.exit`, which drops what a pipe has not taken yet: an answer over 64 KB would arrive cut on macOS.
 
-The exit codes compute no semantics. The code reads the kind of answer `ask` already sorts every answer into, and, for `check`, whether the lists the core calls "what is wrong with the collection's tokens" are empty, and, for `across`, whether the core threw for a row. A session holds no exit code, so the codes are held by `test/ways-in.test.ts`, which runs the command as a process.
+The exit codes compute no semantics. The code reads the kind of answer `ask` already sorts every answer into, and, for `check`, whether those six lists of the core are empty, and, for `across`, whether the core threw for a row. A session holds no exit code, so the codes are held by `test/ways-in.test.ts`, which runs the command as a process.
 
 The query's words are those from the first word that is not a flag on, except the command's own flags, which may follow the query. So a custom property, which starts `--`, is a word of a `css` query. A `name=value` pair, in a query or in `--build`, splits at its first `=`, and the core is handed the rest as written. Splitting the command line is parsing, as splitting the query line is.
 
@@ -100,7 +100,7 @@ The table is in `src/commands.ts`, one entry for each command: the word, the que
 | | `parts <group> axes [modifier=context …]` | `axesOf` |
 | | `parts <group> group [modifier=context …]` | `partAt` |
 | `applies` | `applies <component> [axis=value …]` | `applies` |
-| `check` | `check` | `check`, `load` |
+| `check` | `check` | `check`, `resolveToken` for each token and mode, `load` |
 | `css` | `css <path>` | `cssPropertyNameOf` |
 | | `css <--property> <modifier>` | `cssLinkName` |
 
@@ -126,6 +126,8 @@ The table leaves out two kinds of line: in `system`, the answer of one plain get
 | `same-css-name`, one line per name | each entry of `check().sameCssName`: its `name` and its `paths`, in document order |
 | `unresolvable`, one line per token and mode | each entry of `check().unresolvable`: its `path`, its `mode`, the `reference` that failed and the `reason`, in the core's order |
 | `uncomputable`, one line per token and mode | each entry of `check().uncomputable`: its `path`, its `mode` and the `reason`, the core's error, in the core's order |
+| `mismatched-types`, one line per group | each entry of `check().mismatchedTypes`: its `path` and `type`, and the group it `extends` with its `extendsType`, in the core's order |
+| `changing-types`, one line per token | each token for which `resolveToken(…).$type` is not one in every mode of `getModes()`: its path, and each type with its modes |
 | `collisions`, one line per collision | each entry of `load(…).collisions`: its `path`, its `set` or `modifier` and `context`, its `files`, and `redundant`. The core names a set copied from another document `<file>#<name>`, and the file is written relative, as the `files` are. A set of the document's own is written as it is named |
 
 The lines about the map are printed only when one was given, which is when `load` returns `overrides`.
@@ -160,6 +162,7 @@ A session is the spec, and its answers are the golden files.
 - The `names-with-spaces` session asks a synthetic document in which a group, a token, a modifier and a context have a space in their names, and holds the refusal of a quote that is not closed.
 - The `context-named-default` session asks a synthetic document whose modifier `contrast` has the contexts `high`, the default one, and `default`: `contrast=default` answers with that context's own value.
 - The `extends-root-and-ref` session asks a synthetic document in which a group extends another, a group holds a `$root`, and a token and a group are given by a `$ref`. It holds that an inherited token is a reference to the one it comes from, and that `$root` after a space is refused as an attribute.
+- The `types-that-differ` session asks a synthetic document with nothing wrong, in which a group of colours extends a group of dimensions, and a fill is a colour in light and a gradient in dark: its `check` prints both notes, and lists a token that takes its type from that fill too.
 
 The running example is in [lib's `example/` folder](https://codeberg.org/Toghen/lib/src/branch/main/example/). The core cannot depend on this package, so the core keeps its own unit tests and its own example test.
 

@@ -1,0 +1,128 @@
+{
+  "version": "2025-11-01",
+  "name": "types",
+  "description": "A synthetic document with types that differ and nothing wrong: a group of colours that extends a group of dimensions, and a fill that is a colour in light and a gradient in dark.",
+  "sets": {
+    "base": {
+      "sources": [
+        {
+          "button": {
+            "$type": "dimension",
+            "gap": {
+              "$value": {
+                "value": 8,
+                "unit": "px"
+              }
+            }
+          },
+          "small": {
+            "$type": "color",
+            "$extends": "{button}",
+            "background": {
+              "$value": {
+                "colorSpace": "srgb",
+                "components": [
+                  1,
+                  1,
+                  1
+                ],
+                "hex": "#ffffff"
+              }
+            }
+          },
+          "surface": {
+            "fill": {
+              "$type": "color",
+              "$value": {
+                "colorSpace": "srgb",
+                "components": [
+                  1,
+                  1,
+                  1
+                ],
+                "hex": "#ffffff"
+              }
+            }
+          },
+          "panel": {
+            "fill": {
+              "$value": "{surface.fill}"
+            }
+          }
+        }
+      ]
+    }
+  },
+  "modifiers": {
+    "density": {
+      "default": "regular",
+      "contexts": {
+        "regular": [],
+        "compact": [
+          {
+            "button": {
+              "gap": {
+                "$value": {
+                  "value": 4,
+                  "unit": "px"
+                }
+              }
+            }
+          }
+        ]
+      }
+    },
+    "theme": {
+      "default": "light",
+      "contexts": {
+        "light": [],
+        "dark": [
+          {
+            "surface": {
+              "fill": {
+                "$type": "gradient",
+                "$value": [
+                  {
+                    "color": {
+                      "colorSpace": "srgb",
+                      "components": [
+                        0,
+                        0,
+                        0.2
+                      ],
+                      "hex": "#000033"
+                    },
+                    "position": 0
+                  },
+                  {
+                    "color": {
+                      "colorSpace": "srgb",
+                      "components": [
+                        0,
+                        0,
+                        0
+                      ],
+                      "hex": "#000000"
+                    },
+                    "position": 1
+                  }
+                ]
+              }
+            }
+          }
+        ]
+      }
+    }
+  },
+  "resolutionOrder": [
+    {
+      "$ref": "#/sets/base"
+    },
+    {
+      "$ref": "#/modifiers/density"
+    },
+    {
+      "$ref": "#/modifiers/theme"
+    }
+  ]
+}
