@@ -25,6 +25,7 @@ uncomputable:
 mismatched-types: (none)
 changing-types: (none)
 collisions: (none)
+not-looked-at: references, values and types where two contexts other than the defaults meet; --build product looks there
 — check, resolveToken, load
 
 # The reference to no token, asked for its value: the core's error names the reference.

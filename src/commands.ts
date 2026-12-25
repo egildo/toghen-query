@@ -119,13 +119,19 @@ const changingTypes = ({ system, collection }: Loaded) =>
     return types.size > 1 ? [{ path, types: [...types].map(([type, modes]) => ({ type, modes })) }] : [];
   });
 
-/** What one context of a link says: its own value, the base it carries, a fall-through or a hole. */
+/** What one context of a link says: its own value, the base it carries, the next link, where it is read, or a hole. */
 const stepLines = (step: any): string[] => {
-  if ('fallThrough' in step) return [`falls through to ${step.fallThrough}`];
+  if ('fallThrough' in step) return [`read from ${step.fallThrough}`];
   if ('hole' in step) return ['hole'];
   const [first, ...more] = valueLines(step.value);
   return [step.base ? `${first} (the base)` : first, ...more];
 };
+
+/** What a check of the default build passes over, where the document has two modifiers whose contexts can meet. */
+const notLookedAt = ({ resolver, build }: Loaded) =>
+  build === 'sum' && resolver.getModifiers().length > 1
+    ? 'references, values and types where two contexts other than the defaults meet; --build product looks there'
+    : undefined;
 
 export const commands: Command[] = [
   {
@@ -369,13 +375,25 @@ export const commands: Command[] = [
           ...loaded.collection.check(),
           changingTypes: changingTypes(loaded),
           collisions: loaded.load.collisions,
+          notLookedAt: notLookedAt(loaded),
         }),
         // These lists say what is wrong with the tokens. The two of types that differ are notes, and collisions are
-        // load's advisory report: none of the three fails.
+        // load's advisory report: none of the three fails, and neither does the line on what was not looked at.
         fails: ({ incomplete, holes, nonFactorable, sameCssName, unresolvable, uncomputable }) =>
           incomplete.length + holes.length + nonFactorable.length + sameCssName.length + unresolvable.length + uncomputable.length > 0,
         print: (
-          { incomplete, holes, nonFactorable, sameCssName, unresolvable, uncomputable, mismatchedTypes, changingTypes, collisions },
+          {
+            incomplete,
+            holes,
+            nonFactorable,
+            sameCssName,
+            unresolvable,
+            uncomputable,
+            mismatchedTypes,
+            changingTypes,
+            collisions,
+            notLookedAt,
+          },
           { folder },
         ) => [
           `incomplete: ${incomplete.length ? '' : '(none)'}`.trimEnd(),
@@ -413,6 +431,7 @@ export const commands: Command[] = [
               `  ${c.path} in ${c.set === undefined ? `${c.modifier}=${c.context}` : `set ${isAbsolute(c.set) && c.set.includes('#') ? relative(folder, c.set) : c.set}`}: ` +
               `${c.files.map((f: string) => relative(folder, f)).join(', ')}${c.redundant ? ' (redundant)' : ''}`,
           ),
+          ...(notLookedAt ? [`not-looked-at: ${notLookedAt}`] : []),
         ],
       },
     ],

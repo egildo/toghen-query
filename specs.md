@@ -24,6 +24,7 @@ Three forms read more than one export. Each says so in its last line.
 - `check` prints the collection's `check` and, beside it, the collisions `load` returned. The core's question set names `load` among the answerers of the `check` question.
   - It also asks `resolveToken` for the type of each token in each mode, and lists a token that has more than one. This is the one place that compares two modes: the core has no export that says it, and the comparison reads type names the core gave and nothing else.
   - A mode the core throws for gives no type and is passed over, since the core's `check` lists it already. So a token whose other type makes its value uncomputable is listed as `uncomputable` alone.
+  - Under the default build it adds a line on what that build leaves out, when `getModifiers` gives two modifiers or more. A `check` with nothing listed would otherwise read as a check of every combination. The line reads the build and that number, and nothing of a token.
 - `value <path> across` calls `resolveValue` once for each mode that `getModes` lists. It prints the rows and compares none. It is the one admitted bend: the core has no export for one token in every mode. A mode the core throws for gets a row with the core's error, and the other rows still print.
 
 Two exports take a word that names nothing. `applies` answers as if a wrong pair of the selection were not there, and `cssLinkName` joins any two strings. So the command first asks the core what the document has, and refuses a word that is not in the list:
@@ -47,7 +48,7 @@ The [guide](./guide.md#exit-codes) lists the codes. These are the rules behind t
 - **An answer can be a failure.** A form says so, and two do.
   - `value … across` fails when the core threw for any mode, as a query the core threw for does.
   - `check` fails when the collection's `check` lists any `incomplete`, `holes`, `nonFactorable`, `sameCssName`, `unresolvable` or `uncomputable` entry.
-  - The two lists of types that differ, `mismatchedTypes` and `changingTypes`, are notes and do not fail it. Collisions do not fail `check` either, because `load` reports them as advice, the last source still winning ([lib's reference](https://codeberg.org/Toghen/lib/src/branch/main/reference.md#load-entry-options-promise-loadresult)).
+  - The two lists of types that differ, `mismatchedTypes` and `changingTypes`, are notes and do not fail it. Collisions do not fail `check` either, because `load` reports them as advice, the last source still winning ([lib's reference](https://codeberg.org/Toghen/lib/src/branch/main/reference.md#load-entry-options-promise-loadresult)). Nor does the line on what was not looked at: it is no fault of the document.
 - **What would not be read is refused.** A session would not ask a query given with `--session`, and only one of `--doc` and `--tokens` is read. Both are usage errors, as a flag the command does not know is.
 - **2 says that nothing could be asked.** No document was given, or a load threw. The line that says why is the core's, or, for the overrides map and the build, this package's. For token files that share no folder, only the advice that ends it is this package's ([Loading](#loading)). No usage follows it, since the arguments were read.
 - **The prompt exits 0, whatever it answered.** A session exits by whether its replay equals the file.
@@ -123,6 +124,7 @@ The table leaves out two kinds of line: in `system`, the answer of one plain get
 | `mismatched-types`, one line per group | each entry of `check().mismatchedTypes`: its `path` and `type`, and the group it `extends` with its `extendsType`, in the core's order |
 | `changing-types`, one line per token | each token for which `resolveToken(…).$type` is not one in every mode of `getModes()`: its path, and each type with its modes |
 | `collisions`, one line per collision | each entry of `load(…).collisions`: its `path`, its `set` or `modifier` and `context`, its `files`, and `redundant`. The core names a set copied from another document `<file>#<name>`, and the file is written relative, as the `files` are. A set of the document's own is written as it is named |
+| `not-looked-at` | this package's own words, printed for the build `sum` when `getModifiers()` has two or more entries |
 
 The lines about the map are printed only when one was given, which is when `load` returns `overrides`.
 

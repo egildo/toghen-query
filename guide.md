@@ -78,7 +78,7 @@ In a clone the file is `sessions/parts.session`. The command prints the transcri
 | 1 | An `error:`, the core's or the command's own. A usage error. A word no command has. An `across` with a row the core threw for. A `check` that lists anything but notes: `mismatched-types`, `changing-types` and `collisions`. A session whose replay differs from its file. |
 | 2 | Nothing could be asked: no document was given, a file could not be read, or the document, the overrides map, the build or a line of the session file was refused. |
 
-So `pnpm toghen-query --doc <your document> check` can stop a CI step on its own. Add `--build product` to have it read every combination of contexts: with the default build, a fault that shows only where two contexts meet [can pass](#what-check-sees-under-each-build).
+So `pnpm toghen-query --doc <your document> check` can stop a CI step on its own. Add `--build product` to have it read every combination of contexts: with the default build, a fault that shows only where two contexts meet [can pass](#what-check-sees-under-each-build), and `check` prints a line that says so.
 
 Types that differ do not fail `check`: the document loads, and CSS can write it if it can write each of the types, which a gradient is not. Collisions do not either: `load` reports them as advice, the last source still winning. A step that should stop on them too reads the output for a `mismatched-types:`, `changing-types:` or `collisions:` line with entries beneath it. `--json` exits as the plain text does.
 
@@ -215,6 +215,8 @@ collisions:
 
 Paths of files are printed relative to the folder of the document loaded, or of the first token file. A set copied from another document is named by its file too, as `defects.resolver.json#base`. `--json` keeps the absolute paths `load` returned.
 
+A line `not-looked-at` follows the lists when the default build left combinations of contexts out. It is no list and fails nothing: see [what `check` sees under each build](#what-check-sees-under-each-build).
+
 ### What `check` sees under each build
 
 `--build` says which modes are made, and `check` reads references, values and types in those modes only. Holes it finds over every combination, whatever the build. The default build makes the defaults and each context alone, so a fault that shows only where two contexts meet, such as dark and compact together, can pass:
@@ -222,7 +224,13 @@ Paths of files are printed relative to the folder of the document loaded, or of 
 - A reference that breaks only there, or a value that cannot be computed only there, is not listed, and `check` exits 0.
 - A value that its type refuses only there, as when one context gives the type and the other the value, is not listed either. For some documents `check` exits 0, and for others it prints the core's `error:` and exits 1.
 
-`--build product` makes every combination. It lists the first kind, and refuses to load a document of the second, with exit code 2:
+So where a document has two or more modifiers, a `check` that answers under the default build ends with a line that says what it did not look at. The exit code does not change, and `--json` gives the text as `notLookedAt`:
+
+```text
+not-looked-at: references, values and types where two contexts other than the defaults meet; --build product looks there
+```
+
+`--build product` makes every combination, and prints no such line. It lists the first kind, and refuses to load a document of the second, with exit code 2:
 
 ```sh
 pnpm toghen-query --doc node_modules/@toghen/lib/example/ds.resolver.json --build product check
@@ -265,7 +273,7 @@ So a script that must know whether a token exists asks `css <path>`, which fails
 
 - `system`: an object with `name`, `version` when one is declared, `modifiers`, `precedence` (their names in the order they win), `modes`, `defaultMode`, `tokens` (how many the default mode has) and, with a map, `overrides`.
 - `value … across`: a list with a row for each mode, `[mode, value]`, or `[mode, null, message]` for a mode the core threw for.
-- `check`: [the core's `Check`](https://codeberg.org/Toghen/lib/src/branch/main/reference.md#check-check), with `changingTypes` and [`load`'s `collisions`](https://codeberg.org/Toghen/lib/src/branch/main/reference.md#load-entry-options-promise-loadresult) beside it.
+- `check`: [the core's `Check`](https://codeberg.org/Toghen/lib/src/branch/main/reference.md#check-check), with `changingTypes`, [`load`'s `collisions`](https://codeberg.org/Toghen/lib/src/branch/main/reference.md#load-entry-options-promise-loadresult) and, when there is that line to print, `notLookedAt` beside it.
 
 The core answers every command. A question it cannot answer gets no command here until it can: the gap is filled in the core, and the package then asks.
 
@@ -359,6 +367,13 @@ Read `filled.session`, and put it in place of `my.session`. From then on `pnpm t
 ```sh
 pnpm toghen-query --session my.session | diff my.session -
 ```
+
+An answer changes too when a new version of this package prints something more, or in other words. After 0.4.1, two do:
+
+- `check` under the default build ends with a line `not-looked-at` where the document has two or more modifiers.
+- `value … how` says `read from <path>` where it said `falls through to <path>`.
+
+So record a session that holds such an answer again: replay it into a new file as above, read the difference, and put the new file in its place.
 
 ### The sessions of this repository
 
