@@ -236,7 +236,7 @@ describe('the exit code of a one-shot query', () => {
     const card = { inset: { $type: 'string', $value: '8px 12px' }, padding: { $type: 'dimension', $value: '{card.inset}' } };
     const tokens = ['--tokens', fileFor(t, 'card.tokens.json', JSON.stringify({ card }))];
     const { stdout, status } = run([...tokens, 'check']);
-    assert.match(stdout, /\nunresolvable: \(none\)\nuncomputable:\n {2}card\.padding in \S+: .+\ncollisions: \(none\)\n/);
+    assert.match(stdout, /\nunresolvable: \(none\)\nuncomputable:\n {2}card\.padding in \S+: .+\nmismatched-types: \(none\)\n/);
     assert.equal(status, 1);
     assert.equal(run([...tokens, '--json', 'check']).status, 1);
   });
@@ -266,6 +266,76 @@ describe('the exit code of a one-shot query', () => {
     const { stdout, status } = run([...fixture('defects.resolver.json'), 'check']);
     assert.match(stdout, /collisions:\n {2}legacy\.old in set base/);
     assert.equal(status, 0);
+  });
+
+  it('0 for a check that lists only types that differ, which are notes, also with --json', () => {
+    const { stdout, status } = run([...fixture('types-that-differ.resolver.json'), 'check']);
+    assert.match(stdout, /\nmismatched-types:\n {2}small .+\nchanging-types:\n {2}surface\.fill: /);
+    assert.equal(status, 0);
+    const json = run([...fixture('types-that-differ.resolver.json'), '--json', 'check']);
+    assert.equal(json.status, 0);
+    const { answer } = JSON.parse(json.stdout);
+    assert.deepEqual(answer.mismatchedTypes, [{ path: 'small', type: 'color', extends: 'button', extendsType: 'dimension' }]);
+    assert.deepEqual(answer.changingTypes[0], {
+      path: 'surface.fill',
+      types: [
+        { type: 'color', modes: ['regular/light', 'compact/light'] },
+        { type: 'gradient', modes: ['regular/dark'] },
+      ],
+    });
+  });
+
+  it('0 for a check of a token whose type the default context changes, named as a note', (t) => {
+    const white = { $type: 'color', $value: { colorSpace: 'srgb', components: [1, 1, 1] } };
+    const size = { $type: 'dimension', $value: { value: 8, unit: 'px' } };
+    const file = fileFor(
+      t,
+      'default.resolver.json',
+      JSON.stringify({
+        version: '2025-11-01',
+        name: 'ds',
+        sets: { base: { sources: [{ surface: { fill: white } }] } },
+        modifiers: { theme: { default: 'light', contexts: { light: [{ surface: { fill: size } }], dark: [] } } },
+        resolutionOrder: [{ $ref: '#/sets/base' }, { $ref: '#/modifiers/theme' }],
+      }),
+    );
+    for (const build of [[], ['--build', 'product']]) {
+      const { stdout, status } = run(['--doc', file, ...build, 'check']);
+      assert.match(stdout, /\nchanging-types:\n {2}surface\.fill: dimension in light; color in dark\n/);
+      assert.equal(status, 0);
+    }
+  });
+
+  it('check: a mode where a token has no type is named, and one where it has no value or cannot be read is not', (t) => {
+    const size = { $type: 'dimension', $value: { value: 8, unit: 'px' } };
+    const file = fileFor(
+      t,
+      'modes.resolver.json',
+      JSON.stringify({
+        version: '2025-11-01',
+        name: 'modes',
+        // A group named like the collection, whose tokens are found all the same.
+        sets: { base: { sources: [{ modes: { bare: { $value: 'solid' } }, broken: size, whole: size }] } },
+        modifiers: {
+          theme: {
+            default: 'light',
+            contexts: {
+              light: [],
+              dark: [{ modes: { bare: size }, broken: { $type: 'color', $value: '{absent}' }, only: size }],
+              // `only` has no value by default, and a type in each of the two others.
+              dim: [{ only: { $type: 'number', $value: 1 } }],
+            },
+          },
+        },
+        resolutionOrder: [{ $ref: '#/sets/base' }, { $ref: '#/modifiers/theme' }],
+      }),
+    );
+    const { stdout } = run(['--doc', file, 'check']);
+    assert.match(stdout, /\nunresolvable:\n {2}broken in dark: /);
+    assert.match(
+      stdout,
+      /\nchanging-types:\n {2}modes\.bare: \(none\) in light, dim; dimension in dark\n {2}only: dimension in dark; number in dim\ncollisions: \(none\)\n/,
+    );
   });
 
   it("1 for the core's error", () => {

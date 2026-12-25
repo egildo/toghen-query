@@ -6,8 +6,8 @@
 # the answer the review asked for. The last answer is not a defect: the document also has a token that two sources of
 # one set both give a value.
 
-# Core review section 4, item 1. The product build's default mode is the combination of the declared defaults,
-# light here, not the first combination built.
+# The default mode of a product build. It is the combination of the declared defaults, light here, not the first
+# combination built.
 > system
 name: defects
 version: (none declared)
@@ -19,17 +19,17 @@ default mode: light
 tokens in the default mode: 2
 — name, getDeclaredVersion, getModifiers, getModes, getDefaultMode, getAllPaths, load
 
-# The same item, seen through a value. With no mode asked, the light value answers.
+# The same default mode, seen through a value. With no mode asked, the light value answers.
 > value defects.surface.page
 {"colorSpace":"srgb","components":[1,1,1],"hex":"#ffffff"}
 — resolveValue
 
-# Core review section 4, item 3. A group attribute set to false reads false.
+# A group attribute set to false reads false.
 > paths legacy $deprecated
 false
 — getGroupAttribute
 
-# Core review section 4, item 2. The model says a path may leave out the collection when there is one, and the core
+# A path without its collection. The model says a path may leave out the collection when there is one, and the core
 # accepts it.
 > value surface.page
 {"colorSpace":"srgb","components":[1,1,1],"hex":"#ffffff"}
@@ -44,6 +44,8 @@ non-factorable: (none)
 same-css-name: (none)
 unresolvable: (none)
 uncomputable: (none)
+mismatched-types: (none)
+changing-types: (none)
 collisions:
   legacy.old in set base: defects.resolver.json, defects.legacy.tokens.json
-— check, load
+— check, resolveToken, load

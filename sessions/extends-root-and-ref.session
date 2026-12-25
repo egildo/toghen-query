@@ -95,5 +95,7 @@ non-factorable: (none)
 same-css-name: (none)
 unresolvable: (none)
 uncomputable: (none)
+mismatched-types: (none)
+changing-types: (none)
 collisions: (none)
-— check, load
+— check, resolveToken, load
