@@ -364,3 +364,7 @@ Both stand between `uncomputable:` and `collisions:`. Both are notes: `check` ex
 lib reads the value of a base as the type it has where the base shows, and no longer as the type of the default mode (lib's `decisions.md`, *Found in review: the type a chain's value is read as*). A dimension in `light` over a colour in the base is `surface.fill: dimension in light; color in dark` under `changing-types:`, and `check` exits 0, in both builds. No code changed here. A test holds it, and fails with the lib before the mend.
 
 **Limit.** With the build of one modifier at a time, a value that its type refuses only where two contexts other than the defaults meet can still make `check` print the core's error and exit 1. `--build product` refuses to load such a document.
+
+## Released: 0.4.1 (25 December 2026)
+
+The entries above marked *not released* since the last release are in this version.
