@@ -18,6 +18,7 @@ changing-types:
   surface.fill: color in regular/light, compact/light; gradient in regular/dark
   panel.fill: color in regular/light, compact/light; gradient in regular/dark
 collisions: (none)
+not-looked-at: references, values and types where two contexts other than the defaults meet; --build product looks there
 — check, resolveToken, load
 
 # The type of one token, asked in the mode where it is another.

@@ -25,6 +25,8 @@ export interface Loaded {
   collection: Collection;
   /** What the core's `load` returned: the reads, the map's hash and unused keys, the collisions. */
   load: LoadResult;
+  /** How the modes were made, as `Source` gives it: `sum` when it gave none. */
+  build: string;
   /** The folder of the document or the first token file: the paths `load` returns are printed relative to it. */
   folder: string;
 }
@@ -72,7 +74,7 @@ export async function loadSource({ doc, tokens, build = 'sum', overrides }: Sour
         ? resolver.resolveAllToDesignSystem()
         : resolver.resolveToDesignSystem(pairsOf(build.split(',')));
   const [name] = system.getCollectionNames();
-  return { resolver, system, collection: system.getCollection(name)!, load: result, folder: dirname([entry].flat()[0]) };
+  return { resolver, system, collection: system.getCollection(name)!, load: result, build, folder: dirname([entry].flat()[0]) };
 }
 
 /** `['theme=dark', 'density=compact']` as `{ theme: 'dark', density: 'compact' }`. A pair splits at its first `=`. */

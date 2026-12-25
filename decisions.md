@@ -368,3 +368,21 @@ lib reads the value of a base as the type it has where the base shows, and no lo
 ## Released: 0.4.1 (25 December 2026)
 
 The entries above marked *not released* since the last release are in this version.
+
+## Ruled: `check` says what the default build does not look at (25 December 2026)
+
+**Status:** built, not released.
+
+**Where it comes from.** Answers 7a and 11a of house's `.reference/plans/workspace/plan-2026-12-25-questions.md`.
+
+- **7a. `check` ends with a line `not-looked-at:`** under the default build, where the document has two or more modifiers: `references, values and types where two contexts other than the defaults meet; --build product looks there`. With one modifier the default build makes every mode, and with `product` nothing is left out, so neither prints it. A build of one combination prints none either: its user asked for that combination alone. Holes are not in the line, since the core finds them over every combination.
+- The line stands beneath the lists and is none of them. The exit code does not change. With `--json` it is `notLookedAt`, absent where there is no line: a CI step that reads JSON would otherwise be told nothing.
+- **11a. `value … how` prints `read from <path>`** where it printed `falls through to <path>`. *Fall-through* is no term of the glossary, and the plain words say what a reader needs: where the value comes from.
+
+**What it changes for a reader.** A saved session that holds a `check` of a document with two or more modifiers, or a `how` whose chain has two links, must be recorded again. The guide says how, under *Pin your own answers*. Of the sessions here two gained the line, `a-broken-document` and `types-that-differ`, and nothing else changed.
+
+**Limit.** The line is printed from the number of modifiers, whether or not anything can go wrong where they meet.
+
+## Released: 0.4.2 (25 December 2026)
+
+The entries of 25 December 2026 above that no earlier release holds are in this version.

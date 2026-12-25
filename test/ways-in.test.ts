@@ -338,6 +338,44 @@ describe('the exit code of a one-shot query', () => {
     );
   });
 
+  it('check: the default build says what it did not look at, where two modifiers can meet, and exits as before', (t) => {
+    const line =
+      '\nnot-looked-at: references, values and types where two contexts other than the defaults meet; --build product looks there\n— check,';
+    const sum = run([...doc, 'check']);
+    assert.ok(sum.stdout.includes(line), sum.stdout);
+    assert.equal(sum.status, 0);
+    assert.match(JSON.parse(run([...doc, '--json', 'check']).stdout).answer.notLookedAt, /--build product looks there$/);
+    for (const build of ['product', 'theme=dark']) {
+      const { stdout } = run([...doc, '--build', build, 'check']);
+      assert.doesNotMatch(stdout, /not-looked-at/);
+    }
+    const size = { $type: 'dimension', $value: { value: 8, unit: 'px' } };
+    const one = { version: '2025-11-01', name: 'one', sets: { base: { sources: [{ gap: size }] } } };
+    const theme = { theme: { default: 'light', contexts: { light: [], dark: [] } } };
+    const resolutionOrder = [{ $ref: '#/sets/base' }, { $ref: '#/modifiers/theme' }];
+    const file = fileFor(t, 'one.resolver.json', JSON.stringify({ ...one, modifiers: theme, resolutionOrder }));
+    assert.doesNotMatch(run(['--doc', file, 'check']).stdout, /not-looked-at/);
+  });
+
+  it('value … how: a context that defines nothing says where its value is read from', (t) => {
+    const ink = (n: number) => [{ ink: { $type: 'color', $value: { colorSpace: 'srgb', components: [n, n, n] } } }];
+    const file = fileFor(
+      t,
+      'links.resolver.json',
+      JSON.stringify({
+        version: '2025-11-01',
+        name: 'links',
+        sets: { base: { sources: ink(0) } },
+        modifiers: {
+          theme: { default: 'light', contexts: { light: [], dark: ink(1) } },
+          tone: { default: 'quiet', contexts: { quiet: [], loud: ink(0.5) } },
+        },
+        resolutionOrder: [{ $ref: '#/sets/base' }, { $ref: '#/modifiers/theme' }, { $ref: '#/modifiers/tone' }],
+      }),
+    );
+    assert.match(run(['--doc', file, 'value', 'ink', 'how']).stdout, /\n {4}link tone at ink\n {6}quiet: read from ink~theme\n/);
+  });
+
   it("1 for the core's error", () => {
     const { stdout, status } = run([...fixture('broken.resolver.json'), 'value', 'card.border']);
     assert.match(stdout, /^error: Unresolvable reference/);
