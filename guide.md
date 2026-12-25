@@ -80,7 +80,7 @@ In a clone the file is `sessions/parts.session`. The command prints the transcri
 
 So `pnpm toghen-query --doc <your document> check` can stop a CI step on its own. Add `--build product` to have it read every combination of contexts: with the default build, a fault that shows only where two contexts meet [can pass](#what-check-sees-under-each-build).
 
-Types that differ do not fail `check`: the document loads, and CSS can write it. Collisions do not either: `load` reports them as advice, the last source still winning. A step that should stop on them too reads the output for a `mismatched-types:`, `changing-types:` or `collisions:` line with entries beneath it. `--json` exits as the plain text does.
+Types that differ do not fail `check`: the document loads, and CSS can write it if it can write each of the types, which a gradient is not. Collisions do not either: `load` reports them as advice, the last source still winning. A step that should stop on them too reads the output for a `mismatched-types:`, `changing-types:` or `collisions:` line with entries beneath it. `--json` exits as the plain text does.
 
 A flag the command does not know, a flag without its value, `--doc` with `--tokens`, and a query with `--session` are usage errors. They print an `error:` line and the usage on stderr. Code 2 prints an `error:` line alone, on stderr too.
 
@@ -195,7 +195,7 @@ uncomputable:
   card.padding in low/light: Token "broken.card.padding" (mode "low/light"): '8px 12px' cannot be computed: …
 ```
 
-The two notes on types give the types that differ. `changing-types` names the modes of each type, and writes `(none)` for no type. CSS can write such a token, and Figma cannot:
+The two notes on types give the types that differ. `changing-types` names the modes of each type, and writes `(none)` for no type. CSS can write such a token if it can write each of its types, which a gradient is not, and Figma cannot:
 
 ```text
 mismatched-types:
