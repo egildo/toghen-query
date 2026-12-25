@@ -382,3 +382,7 @@ The entries above marked *not released* since the last release are in this versi
 **What it changes for a reader.** A saved session that holds a `check` of a document with two or more modifiers, or a `how` whose chain has two links, must be recorded again. The guide says how, under *Pin your own answers*. Of the sessions here two gained the line, `a-broken-document` and `types-that-differ`, and nothing else changed.
 
 **Limit.** The line is printed from the number of modifiers, whether or not anything can go wrong where they meet.
+
+## Released: 0.4.2 (25 December 2026)
+
+The entries of 25 December 2026 above that no earlier release holds are in this version.
