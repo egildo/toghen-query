@@ -10,7 +10,7 @@ The examples use the [running example](https://codeberg.org/Toghen/lib/src/branc
 - [Three ways in](#three-ways-in): one query, a prompt, a session file, and the [exit codes](#exit-codes)
 - [The query line](#the-query-line)
 - [The commands](#the-commands): the table, [what `system` and `check` print](#what-system-and-check-print), and [what `check` sees under each build](#what-check-sees-under-each-build)
-- [What an answer looks like](#what-an-answer-looks-like): plain text, a path that names nothing, and [`--json`](#--json)
+- [What an answer looks like](#what-an-answer-looks-like): plain text, a path that names nothing, and [JSON](#json-output)
 - [Flags](#flags)
 - [A session file](#a-session-file): the format, [pinning your own answers](#pin-your-own-answers), and [this repository's sessions](#the-sessions-of-this-repository)
 
@@ -28,7 +28,7 @@ The examples below are written for a project. In the other two places, put that 
 
 The examples read the running example from `node_modules/@toghen/lib/example/`, which is why the first row adds `@toghen/lib` by name: pnpm keeps a dependency of a dependency out of that folder. `npx` leaves no such folder behind, so there you name a document of your own.
 
-`pnpm query` runs the source, and pnpm writes two lines of its own above the answer. `pnpm -s query` leaves them out.
+`pnpm query` runs the source, and pnpm writes two lines of its own above the answer, and one beneath it when the exit code is not 0. `pnpm -s query` leaves them out.
 
 ## Three ways in
 
@@ -68,7 +68,7 @@ Input that is piped in works the same way, without the prompt text.
 pnpm toghen-query --session node_modules/@toghen/query/sessions/parts.session
 ```
 
-In a clone the file is `sessions/parts.session`. It prints the transcript again with the answers the core gives now, always as plain text.
+In a clone the file is `sessions/parts.session`. The command prints the transcript again with the answers the core gives now, always as plain text.
 
 ### Exit codes
 
@@ -123,13 +123,13 @@ value "brand colors.dark blue" "color scheme=high contrast"
 
 ### A path written with its collection
 
-A lookup path is the path with the collection's name in front, `ds.button.backgroundColor`. The core's own messages and `refs` print paths so. The collection's name has a hyphen where the document's has a dot, `Kit 2-0` for `Kit 2.0`. Not every form reads such a path, because some take the collection's name for the path's first group:
+A lookup path is the path with the collection's name in front, `ds.button.backgroundColor`. `refs` prints paths so, and so do some of the core's messages. The collection's name has a hyphen where the document's has a dot, `Kit 2-0` for `Kit 2.0`. Not every form reads such a path, because some take the collection's name for the path's first group:
 
 | Form | What it answers for a lookup path |
 |---|---|
 | `value <path>`, `value … across`, `type`, `refs <path>`, `css <path>` | The same as without the collection |
 | `value … how`, `refs … depends` | An `error:`, no such token |
-| `paths`, `applies`, `parts … axes` | `(none)`, and `null` for an attribute |
+| `paths`, `applies`, `parts … axes` | `(none)`, and `null` for an attribute. `applies` refuses a pair whose axis the component itself declares |
 | `parts <path>`, `parts … group` | An answer that looks right, with the rest and the twins `(not there)` |
 | `parts … vocabulary` | The vocabulary of the document's root, whatever the group's own is |
 
@@ -179,7 +179,7 @@ overridden:
 | List | What is in it |
 |---|---|
 | `incomplete` | Tokens with no value in some mode |
-| `holes` | Combinations of contexts in which nothing gives the token a value |
+| `holes` | Combinations of contexts in which nothing gives a token a property that it has in others, such as its `$value` or its `$description` |
 | `non-factorable` | Tokens of whose `$extensions` a context gives only a part |
 | `same-css-name` | Tokens whose paths give one custom-property name |
 | `unresolvable` | Tokens whose references do not resolve in some mode |
@@ -195,7 +195,7 @@ uncomputable:
   card.padding in low/light: Token "broken.card.padding" (mode "low/light"): '8px 12px' cannot be computed: …
 ```
 
-The two notes on types: `mismatched-types` has a line for each group that states another `$type` than the group it extends. `changing-types` has a line for each token whose type is not the same in every mode, with the modes of each type, and `(none)` for no type. CSS can write such a token, and Figma cannot:
+The two notes on types give the types that differ. `changing-types` names the modes of each type, and writes `(none)` for no type. CSS can write such a token, and Figma cannot:
 
 ```text
 mismatched-types:
@@ -252,20 +252,20 @@ A path that names no token is not always an error:
 |---|---|---|
 | `value`, `refs`, `css` | `error:` | 1 |
 | `type`, `applies`, `paths`, `parts … axes` | `(none)`, and `null` for an attribute | 0 |
-| `parts <path>`, `parts … group` | The rest `(not there)`, or `not a part` | 0 |
+| `parts <path>`, `parts … group` | The rest and the twins `(not there)`, or `not a part` | 0 |
 | `parts … vocabulary` | The vocabulary of the document's root | 0 |
 
 So a script that must know whether a token exists asks `css <path>`, which fails for a path that names no token and for nothing else. `value` fails too for a token that has no value in the mode asked, or whose reference is broken.
 
-### `--json`
+### JSON output
 
 `--json` prints one line of JSON for each answer instead: `{"questions":[12,13],"export":"resolveToken","answer":"color"}`, or `{"questions":[8,11,…],"export":"resolveValue","error":"…"}`. A refusal of the command's own is `{"error":"…"}`, a usage error is `{"usage":"…"}`, and a word no command has is `{"unknown":"…"}`.
 
-`answer` holds what the core returned, as it is, and is missing when the core returned nothing, as for the `type` of a path that names no token. Three forms put several calls together:
+`answer` holds what the core returned, as it is; for `type`, the token's type alone. It is missing when there is none, as for a path that names no token. Three forms put several calls together:
 
 - `system`: an object with `name`, `version` when one is declared, `modifiers`, `precedence` (their names in the order they win), `modes`, `defaultMode`, `tokens` (how many the default mode has) and, with a map, `overrides`.
 - `value … across`: a list with a row for each mode, `[mode, value]`, or `[mode, null, message]` for a mode the core threw for.
-- `check`: [the core's `Check`](https://codeberg.org/Toghen/lib/src/branch/main/reference.md#check-check), with `changingTypes` and [`load`'s `collisions`](https://codeberg.org/Toghen/lib/src/branch/main/reference.md#loadentry-options-promiseloadresult) beside it.
+- `check`: [the core's `Check`](https://codeberg.org/Toghen/lib/src/branch/main/reference.md#check-check), with `changingTypes` and [`load`'s `collisions`](https://codeberg.org/Toghen/lib/src/branch/main/reference.md#load-entry-options-promise-loadresult) beside it.
 
 The core answers every command. A question it cannot answer gets no command here until it can: the gap is filled in the core, and the package then asks.
 

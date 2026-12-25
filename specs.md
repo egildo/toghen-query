@@ -47,7 +47,7 @@ The [guide](./guide.md#exit-codes) lists the codes. These are the rules behind t
 - **An answer can be a failure.** A form says so, and two do.
   - `value … across` fails when the core threw for any mode, as a query the core threw for does.
   - `check` fails when the collection's `check` lists any `incomplete`, `holes`, `nonFactorable`, `sameCssName`, `unresolvable` or `uncomputable` entry.
-  - The two lists of types that differ, `mismatchedTypes` and `changingTypes`, are notes and do not fail it. Collisions do not fail `check` either, because `load` reports them as advice, the last source still winning ([lib's reference](https://codeberg.org/Toghen/lib/src/branch/main/reference.md#loadentry-options-promiseloadresult)).
+  - The two lists of types that differ, `mismatchedTypes` and `changingTypes`, are notes and do not fail it. Collisions do not fail `check` either, because `load` reports them as advice, the last source still winning ([lib's reference](https://codeberg.org/Toghen/lib/src/branch/main/reference.md#load-entry-options-promise-loadresult)).
 - **What would not be read is refused.** A session would not ask a query given with `--session`, and only one of `--doc` and `--tokens` is read. Both are usage errors, as a flag the command does not know is.
 - **2 says that nothing could be asked.** No document was given, or a load threw. The line that says why is the core's, or, for the overrides map and the build, this package's. For token files that share no folder, only the advice that ends it is this package's ([Loading](#loading)). No usage follows it, since the arguments were read.
 - **The prompt exits 0, whatever it answered.** A session exits by whether its replay equals the file.
